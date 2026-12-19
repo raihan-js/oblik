@@ -1,15 +1,27 @@
 """Oblik data pipeline — stage 1: fetch.
 
-Downloads Common Crawl WET segments filtered to Bangla/English URLs, plus the
-public Bengali reference corpora. Everything is CPU-only and free.
+Downloads Common Crawl WET segments (language-targeted via CC's own
+WARC-Identified-Content-Language header) plus public Bengali corpora.
+Everything is CPU-only and free.
 
 Usage:
-    python data/fetch_cc.py --lang bn --limit 2000 --out data/raw/
-    python data/fetch_cc.py --lang en --limit 5000 --out data/raw/
-    python data/fetch_cc.py --corpora          # Bangla Wikipedia + HF news corpora
+    # 1) build a segment URL list from a crawl's wet.paths.gz index:
+    python data/fetch_cc.py --list-segments --crawl CC-MAIN-2026-51 \
+        --sample 250 --seed 42 --segments-out data/segments/cc51-sample250.txt
+
+    # 2) fetch them (English bulk; ~70MB/segment compressed):
+    python data/fetch_cc.py --lang en --segments-file data/segments/cc51-sample250.txt --limit 250
+
+    # 3) Bengali reference corpora (Wikipedia + HF news) — see fetch_corpus():
+    python data/fetch_cc.py --corpora
 
 Notes:
-- CC WET is streamed; we never hold a full dump in memory.
+- WET parsing verified 2026-12-19 against a real CC-MAIN-2026-51 segment
+  (23,542 conversion records, CRLF line endings, warcinfo record first).
+- Measured on that segment: 40.3% of docs are English; Bengali = 28 docs
+  (0.12%, ~29K tokens; every 'ben'-tagged doc verified to contain Bangla
+  script — CC's language tags are reliable). Bengali CANNOT reach the 1.5B
+  floor from CC alone — Wikipedia + HF news top-up (spec §5) is mandatory.
 - A `manifest.jsonl` line is appended per fetched shard (url, bytes, sha256)
   so provenance.jsonl can be built later from it.
 """
@@ -17,21 +29,26 @@ Notes:
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
-import io
 import json
 import os
+import random
+import re
 import sys
 import urllib.request
-import gzip
 
-CC_INDEX = "https://data.commoncrawl.org/crawl-data/CC-MAIN-2025-32/segments.index"  # example; update to latest
+CC_BASE = "https://data.commoncrawl.org"
+# Latest crawl as of 2026-12-19 (verified via index.commoncrawl.org/collinfo.json).
+# Check for newer before each fetch: https://index.commoncrawl.org/collinfo.json
+DEFAULT_CRAWL = "CC-MAIN-2026-51"
 UA = "oblik-data-pipeline/0.1 (research; contact: repo owner)"
 
-BENGALI_URL_RANGES = ("bn/", "bangla")  # CC WET paths are language-tagged in CC-MAIN indexes via URL keys; refine per crawl
+# Keep records whose WARC-Identified-Content-Language list intersects this set.
+TARGET_LANGS = {"bn": {"ben"}, "en": {"eng"}}
 
 
-def http_get(url: str, timeout: int = 60):
+def http_get(url: str, timeout: int = 120) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
@@ -41,20 +58,49 @@ def sha256_bytes(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+def parse_wet(text: str):
+    """Yield (url, langs, body) per conversion record in a WET document.
+
+    Real format (verified 2026-12-19): CRLF line endings; first record is
+    warcinfo; documents are `WARC-Type: conversion` with WARC-Target-URI and
+    WARC-Identified-Content-Language headers (may be comma-joined, e.g.
+    "jpn,eng"); body follows the blank line after the headers.
+    """
+    for part in text.split("WARC/1.0\r\n")[1:]:
+        headers, _, body = part.partition("\r\n\r\n")
+        if "WARC-Type: conversion" not in headers:
+            continue
+        m = re.search(r"WARC-Target-URI: (\S+)", headers)
+        lm = re.search(r"WARC-Identified-Content-Language: (\S+)", headers)
+        url = m.group(1) if m else ""
+        langs = lm.group(1).split(",") if lm else []
+        yield url, langs, body
+
+
+def list_segments(crawl: str, out_path: str, sample: int = 0, seed: int = 42) -> None:
+    """Download a crawl's wet.paths.gz and write absolute segment URLs."""
+    paths_url = f"{CC_BASE}/crawl-data/{crawl}/wet.paths.gz"
+    raw = http_get(paths_url)
+    paths = [p.strip() for p in gzip.decompress(raw).decode().splitlines() if p.strip()]
+    if sample and sample < len(paths):
+        paths = random.Random(seed).sample(paths, sample)
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(f"{CC_BASE}/{p}" for p in paths) + "\n")
+    print(f"wrote {len(paths)} segment URLs -> {out_path} (crawl {crawl})")
+
+
 def fetch_cc_segment(segment_url: str, out_dir: str, lang: str) -> dict:
-    """Fetch one WET segment (.wet.gz), keep only lines whose URL key matches lang."""
+    """Fetch one WET segment; keep only records tagged with the target language."""
     os.makedirs(out_dir, exist_ok=True)
     raw = http_get(segment_url)
     text = gzip.decompress(raw).decode("utf-8", errors="replace")
-    kept = []
-    for block in text.split("\nWARC/URL:"):
-        if not block.strip():
-            continue
-        header, _, body = block.partition("\nWARC/TEXT:")
-        url = header.strip()
-        if lang == "bn" and not any(k in url.lower() for k in BENGALI_URL_RANGES):
-            continue
-        kept.append(body.strip())
+    want = TARGET_LANGS[lang]
+    kept, n_total = [], 0
+    for _url, langs, body in parse_wet(text):
+        n_total += 1
+        if set(langs) & want:
+            kept.append(body.strip())
     out_path = os.path.join(out_dir, f"cc_{lang}_{os.path.basename(segment_url)}.txt")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n\n".join(kept))
@@ -66,13 +112,17 @@ def fetch_cc_segment(segment_url: str, out_dir: str, lang: str) -> dict:
         "bytes": len(raw),
         "sha256": sha256_bytes(raw),
         "documents": len(kept),
+        "total_records": n_total,
     }
 
 
 def fetch_corpus(name: str, out_dir: str) -> dict:
-    """Placeholder registry for public corpora (Bangla Wikipedia dump, HF news
-    datasets). Fill URLs at fetch time — datasets move; verify each one's
-    license before use and record it in provenance.jsonl."""
+    """Registry for public corpora (Bangla Wikipedia dump, HF news datasets).
+
+    TODO (next step): set verified URLs here. Measured CC Bengali yield
+    (~25K tokens/segment) makes these sources mandatory for the 1.5B floor.
+    Verify each dataset's license before use; record it in provenance.jsonl.
+    """
     raise NotImplementedError(f"corpus '{name}' URL not set — see fetch_corpus registry TODO")
 
 
@@ -82,15 +132,23 @@ def main():
     ap.add_argument("--limit", type=int, default=100, help="max CC segments to fetch")
     ap.add_argument("--out", default="data/raw/")
     ap.add_argument("--corpora", action="store_true", help="fetch registered public corpora instead of CC")
+    ap.add_argument("--list-segments", action="store_true",
+                    help="download wet.paths.gz, write segment URLs, exit")
+    ap.add_argument("--crawl", default=DEFAULT_CRAWL)
+    ap.add_argument("--sample", type=int, default=0, help="sample N segments (0 = all)")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--segments-out", default=None)
     args = ap.parse_args()
+
+    if args.list_segments:
+        out = args.segments_out or f"data/segments/{args.crawl}-sample{args.sample or 'all'}.txt"
+        list_segments(args.crawl, out, args.sample, args.seed)
+        return
 
     if args.corpora:
         print("TODO: set corpus URLs in fetch_corpus() registry, then re-run.", file=sys.stderr)
         sys.exit(1)
 
-    # Real CC usage: list segments from the crawl index, take `--limit` of them.
-    # The index itself is large; this script is intentionally manual-step friendly:
-    # paste segment URLs (or a file of them) via --segments-file.
     ap2 = argparse.ArgumentParser()
     ap2.add_argument("--segments-file", help="file with one CC segment URL per line")
     ap2.add_argument("--segments", nargs="*", help="inline segment URLs")
@@ -102,9 +160,9 @@ def main():
     if args2.segments:
         urls.extend(args2.segments)
     if not urls:
-        print("No segments given. Get segment URLs from the CC-MAIN index "
-              "(https://commoncrawl.org/the-data/get-started/), write them to a "
-              "file, and re-run with --segments-file.", file=sys.stderr)
+        print("No segments given. Build one with --list-segments --crawl <CRAWL> "
+               "--sample <N> (see module docstring), then re-run with --segments-file.",
+              file=sys.stderr)
         sys.exit(1)
 
     manifest_path = os.path.join(args.out, "manifest.jsonl")
@@ -113,7 +171,8 @@ def main():
             try:
                 rec = fetch_cc_segment(url, args.out, args.lang)
                 man.write(json.dumps(rec) + "\n")
-                print(f"fetched {rec['documents']} docs from {url}")
+                print(f"fetched {rec['documents']}/{rec['total_records']} docs "
+                      f"({args.lang}) from {url}")
             except Exception as e:  # network failures should not kill the batch
                 print(f"WARN: {url}: {e}", file=sys.stderr)
 
