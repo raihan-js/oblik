@@ -1,199 +1,349 @@
-"""Oblik data pipeline — stage 4: mix.
+#!/usr/bin/env python3
+"""Oblik data pipeline — stage 4: mix (index-based, streaming).
 
-Builds the final training mixture (spec §5):
-- Target 40% Bengali / 50% English / 10% code+math
-- Floor: 25% Bengali. If Bengali supply is short, shift the remainder to
-  English — never pad with low-quality text to hit the ratio.
-- Splits off a 10M-token held-out validation set BEFORE mixing (never trained on).
-- Writes provenance.jsonl accumulating source/license/token counts.
+Builds the final training mixture from the deduped corpus (spec §5):
+- Target 40% Bengali / 50% English / 10% code+math, 25% Bengali floor.
+  If Bengali supply is short, shift the remainder to English — never pad.
+- Splits off a 10M-token held-out validation set BEFORE mixing (val docs are
+  excluded from the train pool — never trained on).
+- Token counts: EXACT via the real tokenizer (encode_batch), computed once
+  per doc and cached next to the index (token_counts.npz). chars/4 is wrong
+  for Bengali/code/math, so there is no estimate mode anymore.
+- Inputs are the per-source index rebuilt by data/build_index.py
+  (index.npz: src/shard/off/length per surviving doc) — the 62GB corpus is
+  read by seeking, never loaded whole.
+- Output train.txt is in a SEEDED INTERLEAVED order (docs sampled per
+  bucket, merged + permuted by reference). The trainer only shuffles under
+  DDP (train.py: DistributedSampler when ddp else None), so a single-GPU
+  run consumes shards in file order — bucket-concatenated output would bias
+  every step. References-only shuffling keeps this memory-safe.
 
-Token counts:
-- With --tokenizer (a tokenizer.json): exact counts via the real tokenizer,
-  computed once per doc with encode_batch and cached. This is the correct mode
-  for the final mix — chars/4 is wrong for Bengali (multi-byte script) and for
-  code/math.
-- Without --tokenizer: falls back to a chars/4 estimate (rough; fine only for
-  dry-run sizing). Re-run with --tokenizer once the Oblik tokenizer exists.
+Writes: <out>/train.txt, <out>/val.txt, <out>/mix_report.json,
+        <out>/provenance.jsonl (accumulating, merged by source key).
 
 Usage:
-    python data/mix.py --bn data/deduped/bn/deduped.txt \
-        --en data/deduped/en/deduped.txt --code data/deduped/code_math.txt \
-        --out data/mixed/ --target-total-tokens 6e9 \
-        --tokenizer tokenizer/oblik_64k/tokenizer.json
+    python3 data/mix.py \
+        --index data/deduped/all/index.npz \
+        --tokenizer tokenizer/oblik-tokenizer/tokenizer.json \
+        --out data/mixed/
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
 import os
-import random
+import sys
+import time
 
-CHARS_PER_TOKEN_EST = 4.0  # fallback only; replaced by --tokenizer counts
-ENCODE_BATCH = 5000        # docs per encode_batch call (bounds peak memory)
+import numpy as np
+
+SRC_NAMES = ["bn", "en", "math", "code"]
+SRC_IDS = {name: i for i, name in enumerate(SRC_NAMES)}
+# The 10% "code+math" bucket samples across both source pools.
+CODE_POOL = (SRC_IDS["math"], SRC_IDS["code"])
+ENCODE_BATCH = 128
+
+LICENSE_NOTES = {
+    "bn": ("FineWeb-2 ben_Beng (Common Crawl terms) + Bangla Wikipedia + "
+           "CC-bn trickle — per-dataset licenses apply (spec §9)"),
+    "en": "Common Crawl English stream — CC terms respected (spec §9)",
+    "math": "OpenWebMath — license-clean (ODC-By), attribution in model card",
+    "code": ("The Stack v1.0 python subset — BigCode RAIL; per-file original "
+             "licenses honored, copyleft deny-list dropped "
+             "(data/fetch_stack.py manifest)"),
+}
+
+# ---- worker globals (inherited via fork; set in parent before Pool) --------
+_W: dict = {}
 
 
-def read_docs(path: str) -> list[str]:
-    if not path or not os.path.exists(path):
-        return []
-    with open(path, encoding="utf-8", errors="replace") as f:
-        return [d.strip() for d in f.read().split("\n\n") if d.strip()]
+def _init_count_worker(tok_path: str) -> None:
+    from tokenizers import Tokenizer
+    _W["tok"] = Tokenizer.from_file(tok_path)
 
 
-def token_counts(docs: list[str], tok) -> list[int]:
-    """Per-doc token counts, parallel to docs.
-
-    tok=None -> chars/4 estimate. Otherwise exact via encode_batch, extracted
-    and discarded batch-by-batch so Encoding objects never accumulate.
-    """
-    if tok is None:
-        return [max(1, len(d) // CHARS_PER_TOKEN_EST) for d in docs]
-    counts: list[int] = []
-    for i in range(0, len(docs), ENCODE_BATCH):
-        chunk = docs[i:i + ENCODE_BATCH]
-        encs = tok.encode_batch(chunk, add_special_tokens=False)
-        counts.extend(len(e.ids) for e in encs)
-        del encs
-    return counts
+def _count_range(bounds) -> tuple[int, np.ndarray]:
+    a, b = bounds
+    tok = _W["tok"]
+    shard_dir, shard, off, length = (_W["shard_dir"], _W["shard"],
+                                     _W["off"], _W["length"])
+    counts = np.empty(b - a, dtype=np.uint32)
+    fh_cache: dict[int, object] = {}
+    texts: list[str] = []
+    pos = 0
+    for i in range(a, b):
+        s = int(shard[i])
+        f = fh_cache.get(s)
+        if f is None:
+            f = open(os.path.join(shard_dir, f"deduped_{s:05d}.txt"), "rb")
+            fh_cache[s] = f
+        f.seek(int(off[i]))
+        texts.append(f.read(int(length[i])).decode("utf-8", errors="replace"))
+        if len(texts) == ENCODE_BATCH or i == b - 1:
+            encs = tok.encode_batch(texts, add_special_tokens=False)
+            for j, e in enumerate(encs):
+                counts[pos + j] = len(e.ids)
+            pos += len(texts)
+            texts = []
+    for f in fh_cache.values():
+        f.close()
+    return a, counts
 
 
 def fmt_tok(n: float) -> str:
-    return f"{n/1e9:.2f}B" if n >= 1e9 else f"{n/1e6:.1f}M"
+    return f"{n / 1e9:.2f}B" if n >= 1e9 else f"{n / 1e6:.0f}M"
+
+
+def doc_text(i: int) -> str:
+    """Read one doc from the deduped shards via the index (seek, never load)."""
+    s = int(_W["shard"][i])
+    f = _W.get("read_fh", {}).get(s)
+    if f is None:
+        f = open(os.path.join(_W["shard_dir"], f"deduped_{s:05d}.txt"), "rb")
+        _W.setdefault("read_fh", {})[s] = f
+    f.seek(int(_W["off"][i]))
+    return f.read(int(_W["length"][i])).decode("utf-8", errors="replace")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bn", required=True)
-    ap.add_argument("--en", required=True)
-    ap.add_argument("--code", default="")
+    ap.add_argument("--index", required=True, help="index.npz from build_index.py")
+    ap.add_argument("--tokenizer", required=True)
     ap.add_argument("--out", default="data/mixed/")
     ap.add_argument("--target-total-tokens", type=float, default=6e9)
-    ap.add_argument("--val-tokens", type=float, default=10e6)
+    ap.add_argument("--val-tokens", type=float, default=1e7)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--tokenizer", default="",
-                    help="tokenizer.json for exact counts (recommended)")
+    ap.add_argument("--procs", type=int, default=12)
+    ap.add_argument("--force-count", action="store_true",
+                    help="recompute token counts even if cache exists")
     args = ap.parse_args()
 
-    tok = None
-    if args.tokenizer:
-        from tokenizers import Tokenizer
-        tok = Tokenizer.from_file(args.tokenizer)
-        print(f"token counting: EXACT via {args.tokenizer}")
-    else:
-        print(f"token counting: ESTIMATE (chars/{CHARS_PER_TOKEN_EST:g}) — "
-              f"pass --tokenizer for exact counts")
-
     os.makedirs(args.out, exist_ok=True)
-    rng = random.Random(args.seed)
+    idx_dir = os.path.dirname(os.path.abspath(args.index))
+    z = np.load(args.index)
+    _W["shard_dir"] = idx_dir
+    _W["shard"], _W["off"], _W["length"] = z["shard"], z["off"], z["length"]
+    src = z["src"]
+    n = len(src)
+    print(f"index: {n:,} docs from {idx_dir}", flush=True)
 
-    bn_docs, en_docs, code_docs = read_docs(args.bn), read_docs(args.en), read_docs(args.code)
-    bn_counts = token_counts(bn_docs, tok)
-    en_counts = token_counts(en_docs, tok)
-    code_counts = token_counts(code_docs, tok)
-    bn_tok, en_tok, code_tok = sum(bn_counts), sum(en_counts), sum(code_counts)
-    print(f"supply ({'exact' if tok else 'est'} tokens): "
-          f"bn={fmt_tok(bn_tok)} en={fmt_tok(en_tok)} code={fmt_tok(code_tok)}")
+    # ---- exact token counts (cached) --------------------------------------
+    cache_npz = os.path.join(idx_dir, "token_counts.npz")
+    cache_meta = os.path.join(idx_dir, "token_counts_meta.json")
+    tok_stat = os.stat(args.tokenizer)
+    counts = None
+    if not args.force_count and os.path.exists(cache_npz) and os.path.exists(cache_meta):
+        with open(cache_meta) as fh:
+            cm = json.load(fh)
+        if (cm.get("tokenizer") == args.tokenizer
+                and cm.get("tok_size") == tok_stat.st_size
+                and cm.get("tok_mtime") == tok_stat.st_mtime
+                and cm.get("n") == n):
+            counts = np.load(cache_npz)["counts"]
+            print(f"token counts: cache hit ({fmt_tok(int(counts.sum(dtype=np.int64)))} total)")
+    if counts is None:
+        t0 = time.time()
+        chunk = max(1, n // (args.procs * 4))
+        bounds = [(a, min(a + chunk, n)) for a in range(0, n, chunk)]
+        _W["shard_dir"] = idx_dir
+        counts = np.zeros(n, dtype=np.uint32)
+        done = 0
+        with multiprocessing.Pool(args.procs, initializer=_init_count_worker,
+                                  initargs=(args.tokenizer,)) as pool:
+            for a, c in pool.imap_unordered(_count_range, bounds):
+                counts[a:a + len(c)] = c
+                done += 1
+                if done % 8 == 0 or done == len(bounds):
+                    rate = done * chunk / max(time.time() - t0, 1e-9)
+                    print(f"  counting: {done}/{len(bounds)} ranges "
+                          f"({rate:,.0f} docs/s)", flush=True)
+        np.savez(cache_npz, counts=counts)
+        with open(cache_meta, "w") as fh:
+            json.dump({"tokenizer": args.tokenizer,
+                       "tok_size": tok_stat.st_size,
+                       "tok_mtime": tok_stat.st_mtime,
+                       "n": n,
+                       "total": int(counts.sum(dtype=np.int64))}, fh, indent=2)
+    total_supply = int(counts.sum(dtype=np.int64))
 
-    # Held-out validation split first, per doc, before any mixing.
-    # Val docs are excluded from the training pool (never trained on — spec §5).
-    val_target = args.val_tokens
-    val_bn, val_en = [], []
-    val_bn_idx, val_en_idx = set(), set()
-    bn_budget = val_target * 0.4
-    en_budget = val_target * 0.5
-    for i, d in enumerate(bn_docs):
-        if bn_budget <= 0:
-            break
-        val_bn.append(d)
-        val_bn_idx.add(i)
-        bn_budget -= bn_counts[i]
-    for i, d in enumerate(en_docs):
-        if en_budget <= 0:
-            break
-        val_en.append(d)
-        val_en_idx.add(i)
-        en_budget -= en_counts[i]
-    with open(os.path.join(args.out, "val.txt"), "w", encoding="utf-8") as f:
-        f.write("\n\n".join(val_bn + val_en))
-    val_tok = sum(bn_counts[i] for i in val_bn_idx) + sum(en_counts[i] for i in val_en_idx)
-    print(f"held-out val: {len(val_bn)} bn + {len(val_en)} en docs (~{val_tok/1e6:.1f}M tokens)")
+    # ---- supply report ------------------------------------------------------
+    supply = {}
+    for name in SRC_NAMES:
+        m = src == SRC_IDS[name]
+        supply[name] = int(counts[m].sum(dtype=np.int64))
+    print("supply (exact tokens): " + " ".join(
+        f"{k}={fmt_tok(v)}" for k, v in supply.items())
+        + f" total={fmt_tok(total_supply)}", flush=True)
 
-    # Remaining supply after val split (val docs excluded from train pool).
-    bn_left = sum(c for i, c in enumerate(bn_counts) if i not in val_bn_idx)
-    en_left = sum(c for i, c in enumerate(en_counts) if i not in val_en_idx)
-    total_target = args.target_total_tokens
+    rng = np.random.default_rng(args.seed)
+    used = np.zeros(n, dtype=bool)
 
-    # Allocate per spec ratios, applying the 25% Bengali floor.
-    want_bn = 0.40 * total_target
-    want_en = 0.50 * total_target
-    want_code = 0.10 * total_target
-
-    if bn_left < 0.25 * total_target:
-        # Bengali floor binds: use all Bengali we have, floor at 25% of total.
-        bn_alloc = bn_left
-        floor_bn = 0.25 * total_target
-        if bn_alloc < floor_bn:
-            print(f"WARNING: Bengali supply {fmt_tok(bn_alloc)} < 25% floor "
-                  f"{fmt_tok(floor_bn)} — using all Bengali, shifting remainder to English.",
-                  flush=True)
-        rest = total_target - bn_alloc
-        en_alloc = min(en_left, rest - min(want_code, code_tok))
-        code_alloc = min(want_code, code_tok, rest - en_alloc)
-    else:
-        bn_alloc = min(want_bn, bn_left)
-        en_alloc = min(want_en, en_left)
-        code_alloc = min(want_code, code_tok)
-
-    print(f"allocation ({'exact' if tok else 'est'}): "
-          f"bn={fmt_tok(bn_alloc)} en={fmt_tok(en_alloc)} code={fmt_tok(code_alloc)}")
-
-    def sample_to(docs: list[str], counts: list[int], budget: float,
-                  exclude_idx: set[int]) -> list[str]:
-        """Shuffle (doc,count) pairs and take until budget exhausted,
-        excluding held-out val docs."""
-        pairs = [(d, c) for i, (d, c) in enumerate(zip(docs, counts))
-                 if i not in exclude_idx]
-        rng.shuffle(pairs)
-        out, used = [], 0.0
-        for d, c in pairs:
-            if used >= budget:
+    # ---- held-out val FIRST (per spec §5), mix-representative 40/50/10 -----
+    val_sel: list[np.ndarray] = []
+    val_stats = {}
+    for bucket, frac in (("bn", 0.40), ("en", 0.50), ("code", 0.10)):
+        if bucket == "code":
+            pool_ids = np.flatnonzero(np.isin(src, CODE_POOL))
+        else:
+            pool_ids = np.flatnonzero(src == SRC_IDS[bucket])
+        budget = args.val_tokens * frac
+        perm = rng.permutation(pool_ids)
+        sel, got = [], 0
+        for i in perm:
+            if got >= budget:
                 break
-            out.append(d)
-            used += c
-        return out
+            sel.append(int(i))
+            got += int(counts[i])
+        sel = np.array(sel, dtype=np.int64)
+        used[sel] = True
+        val_sel.append(sel)
+        val_stats[bucket] = {"docs": int(len(sel)), "tokens": got}
+    val_ids = np.concatenate(val_sel)
+    rng.shuffle(val_ids)
 
-    mix = []
-    mix += sample_to(bn_docs, bn_counts, bn_alloc, val_bn_idx)
-    mix += sample_to(en_docs, en_counts, en_alloc, val_en_idx)
-    mix += sample_to(code_docs, code_counts, code_alloc, set())
-    rng.shuffle(mix)
+    val_path = os.path.join(args.out, "val.txt")
+    t0 = time.time()
+    with open(val_path, "w", encoding="utf-8") as f:
+        first = True
+        for i in val_ids:
+            if not first:
+                f.write("\n\n")
+            f.write(doc_text(int(i)))
+            first = False
+    val_tokens = int(counts[val_ids].sum(dtype=np.int64))
+    print(f"held-out val: {len(val_ids):,} docs, {fmt_tok(val_tokens)} tokens "
+          f"({val_stats})", flush=True)
 
-    out_path = os.path.join(args.out, "train.txt")
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write("\n\n".join(mix))
+    # ---- allocation with the 25% Bengali floor (port of the v1 logic) ------
+    left = {
+        "bn": supply["bn"] - val_stats["bn"]["tokens"],
+        "en": supply["en"] - val_stats["en"]["tokens"],
+        "code": supply["math"] + supply["code"]
+                - val_stats["code"]["tokens"],
+    }
+    target = args.target_total_tokens
+    want = {"bn": 0.40 * target, "en": 0.50 * target, "code": 0.10 * target}
+    if left["bn"] < 0.25 * target:
+        bn_alloc = left["bn"]
+        if bn_alloc < 0.25 * target:
+            print(f"WARNING: Bengali supply {fmt_tok(bn_alloc)} < 25% floor "
+                  f"{fmt_tok(0.25 * target)} — using all Bengali, shifting "
+                  "remainder to English.", flush=True)
+        rest = target - bn_alloc
+        en_alloc = min(left["en"], rest - min(want["code"], left["code"]))
+        code_alloc = min(want["code"], left["code"], rest - en_alloc)
+    else:
+        bn_alloc = min(want["bn"], left["bn"])
+        en_alloc = min(want["en"], left["en"])
+        code_alloc = min(want["code"], left["code"])
+    print(f"allocation: bn={fmt_tok(bn_alloc)} en={fmt_tok(en_alloc)} "
+          f"code={fmt_tok(code_alloc)} (target {fmt_tok(target)})", flush=True)
 
-    # Provenance accumulates; merge with existing entries by source key.
+    # ---- sample train docs per bucket (exclude val), interleaved output ----
+    sel_all: list[np.ndarray] = []
+    written_tokens = {"bn": 0, "en": 0, "code": 0}
+    for bucket, alloc in (("bn", bn_alloc), ("en", en_alloc), ("code", code_alloc)):
+        if bucket == "code":
+            pool_ids = np.flatnonzero(np.isin(src, CODE_POOL) & ~used)
+        else:
+            pool_ids = np.flatnonzero((src == SRC_IDS[bucket]) & ~used)
+        perm = rng.permutation(pool_ids)
+        sel, got = [], 0
+        for i in perm:
+            if got >= alloc:
+                break
+            sel.append(int(i))
+            got += int(counts[i])
+        sel = np.array(sel, dtype=np.int64)
+        sel_all.append(sel)
+        written_tokens[bucket] = got
+        print(f"  sampled {bucket}: {len(sel):,} docs, {fmt_tok(got)} tokens",
+              flush=True)
+
+    all_ids = np.concatenate(sel_all)
+    rng.shuffle(all_ids)  # seeded interleave — trainer may not shuffle (non-DDP)
+
+    train_path = os.path.join(args.out, "train.txt")
+    t0 = time.time()
+    docs_written = 0
+    with open(train_path, "w", encoding="utf-8") as f:
+        first = True
+        for i in all_ids:
+            if not first:
+                f.write("\n\n")
+            f.write(doc_text(int(i)))
+            first = False
+            docs_written += 1
+            if docs_written % 500_000 == 0:
+                print(f"  train.txt: {docs_written:,}/{len(all_ids):,} docs "
+                      f"({time.time() - t0:.0f}s)", flush=True)
+    train_tokens = int(counts[all_ids].sum(dtype=np.int64))
+    print(f"wrote {train_path}: {docs_written:,} docs, {fmt_tok(train_tokens)} tokens",
+          flush=True)
+
+    # ---- report + provenance ------------------------------------------------
+    total_written = train_tokens + val_tokens
+    report = {
+        "built_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "seed": args.seed,
+        "index": os.path.abspath(args.index),
+        "tokenizer": args.tokenizer,
+        "supply_exact_tokens": {**supply, "total": total_supply},
+        "val": {"target_tokens": args.val_tokens, "actual_tokens": val_tokens,
+                "docs": int(len(val_ids)), "per_bucket": val_stats},
+        "allocation_tokens": {"bn": bn_alloc, "en": en_alloc, "code": code_alloc},
+        "written": {
+            "train_tokens": train_tokens, "train_docs": docs_written,
+            "total_tokens": total_written,
+            "actual_ratios": {
+                "bn": written_tokens["bn"] / max(train_tokens, 1),
+                "en": written_tokens["en"] / max(train_tokens, 1),
+                "code": written_tokens["code"] / max(train_tokens, 1),
+            },
+            "bn_floor_ok": written_tokens["bn"] >= 0.25 * train_tokens,
+        },
+    }
+    with open(os.path.join(args.out, "mix_report.json"), "w") as fh:
+        json.dump(report, fh, indent=2)
+
+    # Provenance accumulates; merge by source key.
     prov_path = os.path.join(args.out, "provenance.jsonl")
     entries = []
     if os.path.exists(prov_path):
-        with open(prov_path) as f:
-            entries = [json.loads(l) for l in f if l.strip()]
-    for src, path, alloc in [("cc+wiki_bn", args.bn, bn_alloc),
-                              ("cc_en", args.en, en_alloc),
-                              ("code_math", args.code, code_alloc)]:
-        if not path:
-            continue
-        entries = [e for e in entries if e.get("source") != src]
-        entries.append({"source": src, "path": path, "tokens": alloc,
-                        "license_note": "CC terms / dataset license — verify per source",
-                        "token_counts_exact": bool(tok)})
-    with open(prov_path, "w") as f:
+        with open(prov_path) as fh:
+            entries = [json.loads(l) for l in fh if l.strip()]
+    meta_path = os.path.join(idx_dir, "index_meta.json")
+    src_dirs = {}
+    if os.path.exists(meta_path):
+        with open(meta_path) as fh:
+            src_dirs = {os.path.basename(os.path.normpath(p)): p
+                        for p in json.load(fh).get("source_dirs", [])}
+    alloc_by_src = {
+        "bn": bn_alloc, "en": en_alloc,
+        "math": code_alloc * supply["math"] / max(supply["math"] + supply["code"], 1),
+        "code": code_alloc * supply["code"] / max(supply["math"] + supply["code"], 1),
+    }
+    for name in SRC_NAMES:
+        entries = [e for e in entries if e.get("source") != name]
+        entries.append({
+            "source": name,
+            "path": src_dirs.get(name, ""),
+            "deduped_index": os.path.abspath(args.index),
+            "tokens": alloc_by_src[name],
+            "license_note": LICENSE_NOTES[name],
+            "token_counts_exact": True,
+        })
+    with open(prov_path, "w") as fh:
         for e in entries:
-            f.write(json.dumps(e) + "\n")
+            fh.write(json.dumps(e) + "\n")
 
-    print(f"wrote {out_path} ({len(mix)} docs) + {prov_path}")
-    if not tok:
-        print("NOTE: token estimates are chars/4 — re-run with --tokenizer for exact counts.")
+    r = report["written"]["actual_ratios"]
+    print(f"mix report: {os.path.join(args.out, 'mix_report.json')}")
+    print(f"  train ratios: bn={r['bn']:.1%} en={r['en']:.1%} code={r['code']:.1%} "
+          f"| bn floor (25%): {'OK' if report['written']['bn_floor_ok'] else 'FAILED'}")
+    print(f"  provenance: {prov_path}")
 
 
 if __name__ == "__main__":

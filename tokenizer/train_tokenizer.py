@@ -73,6 +73,10 @@ def main():
     ap.add_argument("--min-frequency", type=int, default=2)
     ap.add_argument("--bn-reweight", type=int, default=1,
                     help="repeat Bengali lines N times (raise if gate fails on Bengali)")
+    ap.add_argument("--en-reweight", type=int, default=1,
+                    help="repeat English lines N times (raise if gate fails on "
+                         "English; 2026-12-20: 150MB sample gave en 1.507 > 1.5 "
+                         "with bn 1.435 << 2.2, so en side needs the merge budget)")
     args = ap.parse_args()
 
     with open(args.train, encoding="utf-8", errors="replace") as f:
@@ -83,6 +87,8 @@ def main():
     bn_text, en_text = split_lang(train_text)
     if args.bn_reweight > 1:
         bn_text = "\n".join(bn_text.splitlines() * args.bn_reweight)
+    if args.en_reweight > 1:
+        en_text = "\n".join(en_text.splitlines() * args.en_reweight)
     print(f"train text: {len(bn_text)/1e6:.1f}M chars Bengali, {len(en_text)/1e6:.1f}M chars English")
 
     tok = Tokenizer(models.BPE(unk_token="<unk>"))
@@ -113,8 +119,14 @@ def main():
 
     ok = bn_tpw <= BN_TPW_GATE and en_tpw <= EN_TPW_GATE
     if not ok:
-        print("GATE FAILED — retrain with more Bengali reweighting:", file=sys.stderr)
-        print(f"  python tokenizer/train_tokenizer.py ... --bn-reweight 3", file=sys.stderr)
+        print("GATE FAILED — retrain with more reweighting on the failing side:",
+              file=sys.stderr)
+        if bn_tpw > BN_TPW_GATE:
+            print("  python tokenizer/train_tokenizer.py ... --bn-reweight 3",
+                  file=sys.stderr)
+        if en_tpw > EN_TPW_GATE:
+            print("  python tokenizer/train_tokenizer.py ... --en-reweight 2",
+                  file=sys.stderr)
         sys.exit(1)
     print("GATE PASSED — tokenizer saved to", args.out)
 
