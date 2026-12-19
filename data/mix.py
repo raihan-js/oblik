@@ -7,13 +7,19 @@ Builds the final training mixture (spec §5):
 - Splits off a 10M-token held-out validation set BEFORE mixing (never trained on).
 - Writes provenance.jsonl accumulating source/license/token counts.
 
-Token counts here are estimated with a chars/4 heuristic until the Oblik
-tokenizer exists; re-run `--recount` after tokenizer training for exact counts.
+Token counts:
+- With --tokenizer (a tokenizer.json): exact counts via the real tokenizer,
+  computed once per doc with encode_batch and cached. This is the correct mode
+  for the final mix — chars/4 is wrong for Bengali (multi-byte script) and for
+  code/math.
+- Without --tokenizer: falls back to a chars/4 estimate (rough; fine only for
+  dry-run sizing). Re-run with --tokenizer once the Oblik tokenizer exists.
 
 Usage:
     python data/mix.py --bn data/deduped/bn/deduped.txt \
-        --en data/deduped/en/deduped.txt --code data/raw/code_slice.txt \
-        --out data/mixed/ --target-total-tokens 6e9
+        --en data/deduped/en/deduped.txt --code data/deduped/code_math.txt \
+        --out data/mixed/ --target-total-tokens 6e9 \
+        --tokenizer tokenizer/oblik_64k/tokenizer.json
 """
 
 from __future__ import annotations
@@ -23,7 +29,8 @@ import json
 import os
 import random
 
-CHARS_PER_TOKEN_EST = 4.0  # rough; replaced by tokenizer counts later
+CHARS_PER_TOKEN_EST = 4.0  # fallback only; replaced by --tokenizer counts
+ENCODE_BATCH = 5000        # docs per encode_batch call (bounds peak memory)
 
 
 def read_docs(path: str) -> list[str]:
@@ -33,8 +40,21 @@ def read_docs(path: str) -> list[str]:
         return [d.strip() for d in f.read().split("\n\n") if d.strip()]
 
 
-def est_tokens(doc: str) -> int:
-    return max(1, len(doc) // CHARS_PER_TOKEN_EST)
+def token_counts(docs: list[str], tok) -> list[int]:
+    """Per-doc token counts, parallel to docs.
+
+    tok=None -> chars/4 estimate. Otherwise exact via encode_batch, extracted
+    and discarded batch-by-batch so Encoding objects never accumulate.
+    """
+    if tok is None:
+        return [max(1, len(d) // CHARS_PER_TOKEN_EST) for d in docs]
+    counts: list[int] = []
+    for i in range(0, len(docs), ENCODE_BATCH):
+        chunk = docs[i:i + ENCODE_BATCH]
+        encs = tok.encode_batch(chunk, add_special_tokens=False)
+        counts.extend(len(e.ids) for e in encs)
+        del encs
+    return counts
 
 
 def fmt_tok(n: float) -> str:
@@ -50,41 +70,57 @@ def main():
     ap.add_argument("--target-total-tokens", type=float, default=6e9)
     ap.add_argument("--val-tokens", type=float, default=10e6)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--tokenizer", default="",
+                    help="tokenizer.json for exact counts (recommended)")
     args = ap.parse_args()
+
+    tok = None
+    if args.tokenizer:
+        from tokenizers import Tokenizer
+        tok = Tokenizer.from_file(args.tokenizer)
+        print(f"token counting: EXACT via {args.tokenizer}")
+    else:
+        print(f"token counting: ESTIMATE (chars/{CHARS_PER_TOKEN_EST:g}) — "
+              f"pass --tokenizer for exact counts")
 
     os.makedirs(args.out, exist_ok=True)
     rng = random.Random(args.seed)
 
     bn_docs, en_docs, code_docs = read_docs(args.bn), read_docs(args.en), read_docs(args.code)
-    bn_tok = sum(est_tokens(d) for d in bn_docs)
-    en_tok = sum(est_tokens(d) for d in en_docs)
-    code_tok = sum(est_tokens(d) for d in code_docs)
-    print(f"supply (est tokens): bn={fmt_tok(bn_tok)} en={fmt_tok(en_tok)} code={fmt_tok(code_tok)}")
+    bn_counts = token_counts(bn_docs, tok)
+    en_counts = token_counts(en_docs, tok)
+    code_counts = token_counts(code_docs, tok)
+    bn_tok, en_tok, code_tok = sum(bn_counts), sum(en_counts), sum(code_counts)
+    print(f"supply ({'exact' if tok else 'est'} tokens): "
+          f"bn={fmt_tok(bn_tok)} en={fmt_tok(en_tok)} code={fmt_tok(code_tok)}")
 
     # Held-out validation split first, per doc, before any mixing.
     # Val docs are excluded from the training pool (never trained on — spec §5).
     val_target = args.val_tokens
     val_bn, val_en = [], []
+    val_bn_idx, val_en_idx = set(), set()
     bn_budget = val_target * 0.4
     en_budget = val_target * 0.5
-    for d in bn_docs:
+    for i, d in enumerate(bn_docs):
         if bn_budget <= 0:
             break
         val_bn.append(d)
-        bn_budget -= est_tokens(d)
-    for d in en_docs:
+        val_bn_idx.add(i)
+        bn_budget -= bn_counts[i]
+    for i, d in enumerate(en_docs):
         if en_budget <= 0:
             break
         val_en.append(d)
-        en_budget -= est_tokens(d)
-    val_ids = {id(d) for d in val_bn} | {id(d) for d in val_en}
+        val_en_idx.add(i)
+        en_budget -= en_counts[i]
     with open(os.path.join(args.out, "val.txt"), "w", encoding="utf-8") as f:
         f.write("\n\n".join(val_bn + val_en))
-    print(f"held-out val: {len(val_bn)} bn + {len(val_en)} en docs (~{sum(est_tokens(d) for d in val_bn+val_en)/1e6:.1f}M tokens)")
+    val_tok = sum(bn_counts[i] for i in val_bn_idx) + sum(en_counts[i] for i in val_en_idx)
+    print(f"held-out val: {len(val_bn)} bn + {len(val_en)} en docs (~{val_tok/1e6:.1f}M tokens)")
 
     # Remaining supply after val split (val docs excluded from train pool).
-    bn_left = sum(est_tokens(d) for d in bn_docs if id(d) not in val_ids)
-    en_left = sum(est_tokens(d) for d in en_docs if id(d) not in val_ids)
+    bn_left = sum(c for i, c in enumerate(bn_counts) if i not in val_bn_idx)
+    en_left = sum(c for i, c in enumerate(en_counts) if i not in val_en_idx)
     total_target = args.target_total_tokens
 
     # Allocate per spec ratios, applying the 25% Bengali floor.
@@ -108,25 +144,28 @@ def main():
         en_alloc = min(want_en, en_left)
         code_alloc = min(want_code, code_tok)
 
-    print(f"allocation (est): bn={fmt_tok(bn_alloc)} en={fmt_tok(en_alloc)} code={fmt_tok(code_alloc)}")
+    print(f"allocation ({'exact' if tok else 'est'}): "
+          f"bn={fmt_tok(bn_alloc)} en={fmt_tok(en_alloc)} code={fmt_tok(code_alloc)}")
 
-    def sample_to(docs: list[str], budget: float) -> list[str]:
-        """Shuffle and take docs until budget exhausted (doc-granular),
+    def sample_to(docs: list[str], counts: list[int], budget: float,
+                  exclude_idx: set[int]) -> list[str]:
+        """Shuffle (doc,count) pairs and take until budget exhausted,
         excluding held-out val docs."""
-        pool = [d for d in docs if id(d) not in val_ids]
-        rng.shuffle(pool)
+        pairs = [(d, c) for i, (d, c) in enumerate(zip(docs, counts))
+                 if i not in exclude_idx]
+        rng.shuffle(pairs)
         out, used = [], 0.0
-        for d in pool:
+        for d, c in pairs:
             if used >= budget:
                 break
             out.append(d)
-            used += est_tokens(d)
+            used += c
         return out
 
     mix = []
-    mix += sample_to(bn_docs, bn_alloc)
-    mix += sample_to(en_docs, en_alloc)
-    mix += sample_to(code_docs, code_alloc)
+    mix += sample_to(bn_docs, bn_counts, bn_alloc, val_bn_idx)
+    mix += sample_to(en_docs, en_counts, en_alloc, val_en_idx)
+    mix += sample_to(code_docs, code_counts, code_alloc, set())
     rng.shuffle(mix)
 
     out_path = os.path.join(args.out, "train.txt")
@@ -145,15 +184,16 @@ def main():
         if not path:
             continue
         entries = [e for e in entries if e.get("source") != src]
-        entries.append({"source": src, "path": path, "est_tokens": alloc,
+        entries.append({"source": src, "path": path, "tokens": alloc,
                         "license_note": "CC terms / dataset license — verify per source",
-                        "token_counts_exact": False})
+                        "token_counts_exact": bool(tok)})
     with open(prov_path, "w") as f:
         for e in entries:
             f.write(json.dumps(e) + "\n")
 
     print(f"wrote {out_path} ({len(mix)} docs) + {prov_path}")
-    print("NOTE: token estimates are chars/4 — re-run with the trained tokenizer for exact counts.")
+    if not tok:
+        print("NOTE: token estimates are chars/4 — re-run with --tokenizer for exact counts.")
 
 
 if __name__ == "__main__":
