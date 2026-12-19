@@ -11,6 +11,9 @@ data/raw_fineweb2/text/
 data/raw_openwebmath/*.parquet
 data/raw_openwebmath/*.part
 data/raw_openwebmath/text/
+data/raw_stack/*.parquet
+data/raw_stack/*.part
+data/raw_stack/text/
 data/filtered/
 data/deduped/
 data/mixed/

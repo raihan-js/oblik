@@ -114,7 +114,10 @@ def heuristic_ok(text: str, lang: str) -> tuple[bool, dict]:
         return False, {"reason": "concatenated_dump"}
     sw = stopword_hits(text, lang)
     stats["stopword_frac"] = sw
-    if sw < 0.01:
+    # The stopword gate is a prose-quality signal; code files legitimately
+    # contain ~zero English stopwords (measured 2026-12-19 on The Stack python
+    # shard 0: 6271 false rejections at stopword_frac=0.0000). Skip it for code.
+    if lang != "code" and sw < 0.01:
         return False, {**stats, "reason": "no_stopwords"}
     punct = sum(1 for c in text if c in ".,;:!?।,؟")
     stats["punct_per_1k"] = punct / max(len(text), 1) * 1000
@@ -127,7 +130,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inp", required=True, help="input .txt (documents separated by blank lines)")
     ap.add_argument("--out", dest="out", required=True, help="output directory")
-    ap.add_argument("--lang", choices=["bn", "en"], required=True)
+    ap.add_argument("--lang", choices=["bn", "en", "code"], required=True,
+                    help="'code' keeps script/mojibake/structure gates but skips "
+                         "the English-stopword gate (code files contain ~zero "
+                         "prose stopwords — measured 6271 false rejections on "
+                         "The Stack python shard 0, 2026-12-19)")
     ap.add_argument("--min-bn-ratio", type=float, default=0.30, help="for --lang bn only")
     ap.add_argument("--report", action="store_true", help="write filter_report.json alongside output")
     args = ap.parse_args()
