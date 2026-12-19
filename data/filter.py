@@ -48,13 +48,38 @@ def bangla_ratio(text: str) -> float:
 def latin_ratio(text: str) -> float:
     """Latin letters / all letters. Catches CJK/kana/etc. spam mislabeled 'eng'
     by CC langid (measured 2026-12-19: 3-13% CJK per segment, chat-room spam
-    family). ASCII + Latin Ext-A/B + Latin Ext-Add ranges cover real English."""
+    family). ASCII + Latin Ext-A/B + Latin Ext-Add ranges cover real English.
+    Numerator is restricted to category-L letters so the ratio is <= 1.0
+    (emoji-mojibake chars like U+2021 are not letters and must not inflate it)."""
     total = sum(1 for c in text if unicodedata.category(c)[0] in "LN")
     if total == 0:
         return 0.0
     latin = sum(1 for c in text
-                if "\u0041" <= c <= "\u024f" or "\u1e00" <= c <= "\u1eff")
+                if unicodedata.category(c)[0] == "L"
+                and ("\u0041" <= c <= "\u024f" or "\u1e00" <= c <= "\u1eff"))
     return latin / total
+
+
+# Mojibake signatures (UTF-8 bytes misdecoded as CP1251/CP1252/Latin-1):
+#   â€  family (smart quotes/dashes), Ð/Ñ + CP1251 high chars (Cyrillic),
+#   Ã/Â + high chars (accented Latin). Measured 2026-12-19 on filtered CC-en:
+#   distribution is bimodal (p99 = 0.000%, p99.9 = 1.1%, max 45.6%) — only
+#   genuinely broken docs carry these, so a 2%-of-letters gate is safe.
+MOJI_RE = re.compile(
+    r"â€"
+    r"|Ð[\u0080-\u00bf\u2018\u2019\u201c\u201d\u00a0-\u00ff\u2013\u2014]"
+    r"|Ñ[\u0080-\u00bf\u2018-\u201d]"
+    r"|Ã[\u0080-\u00bf\u2013\u2014\u2018-\u201d]"
+    r"|Â[\u0080-\u00bf]"
+)
+
+
+def moji_letter_frac(text: str) -> float:
+    """Mojibake-signature hits as % of letters."""
+    letters = sum(1 for c in text if c.isalpha())
+    if letters == 0:
+        return 0.0
+    return len(MOJI_RE.findall(text)) / letters * 100.0
 
 
 def stopword_hits(text: str, lang: str) -> float:
@@ -112,7 +137,8 @@ def main():
         raw = f.read()
     docs = [d.strip() for d in raw.split("\n\n") if d.strip()]
 
-    kept, rejected = 0, {"too_short": 0, "script_ratio": 0, "boilerplate": 0, "heuristic": 0}
+    kept, rejected = 0, {"too_short": 0, "script_ratio": 0, "mojibake": 0,
+                         "boilerplate": 0, "heuristic": 0}
     out_parts = []
     for doc in docs:
         doc = strip_boilerplate(doc)
@@ -128,6 +154,9 @@ def main():
             r = latin_ratio(doc)
             if r < 0.50:
                 rejected["script_ratio"] += 1
+                continue
+            if moji_letter_frac(doc) > 2.0:
+                rejected["mojibake"] += 1
                 continue
         ok, _ = heuristic_ok(doc, args.lang)
         if not ok:
