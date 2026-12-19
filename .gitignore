@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 out/
 data/raw/
+data/raw_wiki/
+data/raw_fineweb2/
 data/filtered/
 data/deduped/
 data/mixed/
