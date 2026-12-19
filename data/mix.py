@@ -216,7 +216,8 @@ def main():
     print(f"held-out val: {len(val_ids):,} docs, {fmt_tok(val_tokens)} tokens "
           f"({val_stats})", flush=True)
 
-    # ---- allocation with the 25% Bengali floor (port of the v1 logic) ------
+    # ---- allocation (spec §5): 40/50/10 with a 25% Bengali floor.
+    #      Bengali short of 40% -> shift the remainder to English, never pad.
     left = {
         "bn": supply["bn"] - val_stats["bn"]["tokens"],
         "en": supply["en"] - val_stats["en"]["tokens"],
@@ -226,18 +227,11 @@ def main():
     target = args.target_total_tokens
     want = {"bn": 0.40 * target, "en": 0.50 * target, "code": 0.10 * target}
     if left["bn"] < 0.25 * target:
-        bn_alloc = left["bn"]
-        if bn_alloc < 0.25 * target:
-            print(f"WARNING: Bengali supply {fmt_tok(bn_alloc)} < 25% floor "
-                  f"{fmt_tok(0.25 * target)} — using all Bengali, shifting "
-                  "remainder to English.", flush=True)
-        rest = target - bn_alloc
-        en_alloc = min(left["en"], rest - min(want["code"], left["code"]))
-        code_alloc = min(want["code"], left["code"], rest - en_alloc)
-    else:
-        bn_alloc = min(want["bn"], left["bn"])
-        en_alloc = min(want["en"], left["en"])
-        code_alloc = min(want["code"], left["code"])
+        print(f"WARNING: Bengali supply {fmt_tok(left['bn'])} < 25% floor "
+              f"{fmt_tok(0.25 * target)} — using all Bengali.", flush=True)
+    bn_alloc = min(want["bn"], left["bn"])
+    en_alloc = min(want["en"] + (want["bn"] - bn_alloc), left["en"])
+    code_alloc = min(want["code"], left["code"])
     print(f"allocation: bn={fmt_tok(bn_alloc)} en={fmt_tok(en_alloc)} "
           f"code={fmt_tok(code_alloc)} (target {fmt_tok(target)})", flush=True)
 
