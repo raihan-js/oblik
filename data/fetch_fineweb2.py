@@ -71,6 +71,8 @@ def cmd_fetch(args) -> None:
 
 def cmd_convert(args) -> None:
     try:
+        import pyarrow as pa
+        import pyarrow.compute as pc
         import pyarrow.parquet as pq
     except ImportError:
         sys.exit("pyarrow is required for conversion: pip install pyarrow (scratch venv only)")
@@ -120,6 +122,7 @@ def cmd_convert(args) -> None:
         part_no = 0
         open_shard(part_no)
         n_bad_rg = 0
+        n_bad_docs = 0
         try:
             # row-group iteration with fault tolerance: the 2026-12-19 download
             # of shard 0 had exactly 1 corrupt ZSTD row group out of 2,912
@@ -132,7 +135,20 @@ def cmd_convert(args) -> None:
                     n_bad_rg += 1
                     print(f"  WARN: row group {rg} unreadable ({str(e)[:60]}) — skipping", flush=True)
                     continue
-                texts = [t for t in tbl.column(col).to_pylist() if t and len(t) >= args.min_chars]
+                # fast path: strict decode; 2026-12-19 scan found only 3/2,911,000
+                # docs with invalid UTF-8 (source-side, not transfer). Malformed
+                # docs are skipped, never replacement-decoded (provenance-clean).
+                try:
+                    texts_all = tbl.column(col).to_pylist()
+                except UnicodeDecodeError:
+                    texts_all = []
+                    for b in pc.cast(tbl.column(col), pa.binary()).combine_chunks().to_pylist():
+                        try:
+                            texts_all.append(b.decode("utf-8") if b is not None else None)
+                        except UnicodeDecodeError:
+                            n_bad_docs += 1
+                            texts_all.append(None)
+                texts = [t for t in texts_all if t and len(t) >= args.min_chars]
                 fh = state["fh"]
                 for t in texts:
                     chunk = t + "\n\n"
@@ -155,6 +171,7 @@ def cmd_convert(args) -> None:
             "docs": docs,
             "chars": chars,
             "row_groups_skipped_corrupt": n_bad_rg,
+            "docs_skipped_invalid_utf8": n_bad_docs,
         }
         with open(manifest_path, "a", encoding="utf-8") as man:
             man.write(json.dumps(rec) + "\n")
