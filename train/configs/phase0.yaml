@@ -1,9 +1,9 @@
 # Oblik Phase 0 — smoke test (spec §6): 50M tokens, short run, verify loss falls
 # and experts don't collapse. Run on a 4090 session (12GB 3060 is too tight for
-# 0.95B MoE in bf16 — the 3060 handles pipeline/tokenizer/param-count only).
+# 1.08B MoE in bf16 — the 3060 handles pipeline/tokenizer/param-count only).
 
 model:
-  vocab_size: 32768
+  vocab_size: 65536
   d_model: 2048
   n_layers: 16
   n_heads: 16

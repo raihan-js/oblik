@@ -10,7 +10,7 @@ model runs. Architecture (see docs/superpowers/specs/2026-12-19-oblik-design.md)
 - MoE from layer index 2: 8 routed experts (top-2 softmax routing) + 1 always-on
   shared expert; load-balancing aux loss (switch-style) + router z-loss to
   prevent expert collapse and stabilise routing
-- Untied embedding / LM head (spec §3), vocab 32768, context 4096
+- Untied embedding / LM head (spec §3), vocab 65536, context 4096
 
 Smoke test (CPU, ~10s):  python model/oblik_model.py
 """
@@ -32,7 +32,7 @@ import torch.nn.functional as F
 
 @dataclass
 class OblikConfig:
-    vocab_size: int = 32768
+    vocab_size: int = 65536
     d_model: int = 2048
     n_layers: int = 16
     n_heads: int = 16          # query heads

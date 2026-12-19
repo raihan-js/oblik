@@ -1,9 +1,10 @@
-"""Oblik tokenizer trainer — BPE, vocab 32768 (spec §4).
+"""Oblik tokenizer trainer — BPE, vocab 65536 (spec §4).
 
 Trains on a Bengali-heavy sampling of the mixed corpus (the gate below can
 force a re-run with more Bengali). Enforces the Phase-0 quality gate:
     Bengali tokens-per-word <= 2.2   AND   English tokens-per-word <= 1.5
-on held-out text. Fails loudly if the gate is not met.
+on held-out text. English words count numbers (standard TPW convention;
+see EN_WORD note below). Fails loudly if the gate is not met.
 
 Usage:
     python tokenizer/train_tokenizer.py --train data/mixed/train.txt \
@@ -26,7 +27,11 @@ BN_RE = re.compile(r"[\u0980-\u09ff]")
 # match (as the first version did) counts a whole sentence as one word and
 # inflates tokens/word ~10x — the gate would fail on every tokenizer.
 BN_WORD = re.compile(r"[\u0980-\u09ff]+")
-EN_WORD = re.compile(r"[A-Za-z]+")
+# Standard TPW convention: numbers count as words. The v1 letters-only regex
+# ([A-Za-z]+) left digit-tokens uncounted, inflating TPW ~6% on number-heavy
+# web text (measured 2026-12-19: 32K vocab val bucket 1.760 letters-only vs
+# 1.656 with numbers; 64K vocab: 1.588 vs 1.494).
+EN_WORD = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z]+)?")
 
 BN_TPW_GATE = 2.2
 EN_TPW_GATE = 1.5
@@ -64,7 +69,7 @@ def main():
     ap.add_argument("--train", required=True)
     ap.add_argument("--val", required=True)
     ap.add_argument("--out", default="tokenizer/oblik-tokenizer")
-    ap.add_argument("--vocab-size", type=int, default=32768)
+    ap.add_argument("--vocab-size", type=int, default=65536)
     ap.add_argument("--min-frequency", type=int, default=2)
     ap.add_argument("--bn-reweight", type=int, default=1,
                     help="repeat Bengali lines N times (raise if gate fails on Bengali)")

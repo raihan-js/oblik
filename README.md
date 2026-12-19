@@ -5,7 +5,7 @@ trained from scratch on a ~$50 budget — shipped as a complete boilerplate:
 model definition, data pipeline, tokenizer trainer, training loop, eval
 harness, and fine-tuning guide. Reproduce it, fine-tune it, build on it.
 
-- **Total / active params:** 947M total / 417M active (block convention; 8 routed experts, top-2, + 1 shared; untied head) — verified by `python model/oblik_model.py`
+- **Total / active params:** 1,081M total / 417M active (block convention; 8 routed experts, top-2, + 1 shared; untied head; vocab 65,536) — verified by `python model/oblik_model.py`
 - **Training data:** 6B tokens — 40% Bengali / 50% English / 10% code
 - **License:** Apache 2.0 (code + weights)
 - **Design spec:** `docs/superpowers/specs/2026-12-19-oblik-design.md`
