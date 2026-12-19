@@ -90,32 +90,64 @@ def cmd_convert(args) -> None:
             sys.exit(f"no text column in {names}")
         print(f"shard {i}: columns={names} using '{col}'", flush=True)
 
-        out_name = f"fineweb2_bn_{i:02d}.txt"
-        tmp = os.path.join(args.out, out_name + ".part")
+        # filter.py reads whole files into memory -> roll output at ~200MB
+        SHARD_BYTES = 200 << 20
+        out_base = os.path.join(args.out, f"fineweb2_bn_{i:02d}")
         docs = 0
         chars = 0
-        with open(tmp, "w", encoding="utf-8") as out:
+
+        state = {"fh": None, "tmp": None, "final": None, "size": 0}
+
+        def close_shard(roll: bool):
+            fh, tmp, final, size = state["fh"], state["tmp"], state["final"], state["size"]
+            if fh is not None:
+                fh.close()
+            if tmp and final and size > 0:
+                if roll:
+                    os.replace(tmp, final)
+                    print(f"  -> {os.path.basename(final)} ({docs} docs so far)", flush=True)
+                elif os.path.exists(tmp):
+                    os.remove(tmp)  # empty tail shard, drop it
+            state.update(fh=None, tmp=None, final=None, size=0)
+
+        def open_shard(idx: int):
+            tmp = f"{out_base}_{idx:03d}.txt.part"
+            state["fh"] = open(tmp, "w", encoding="utf-8")
+            state["tmp"] = tmp
+            state["final"] = tmp[:-5]
+            state["size"] = 0
+
+        part_no = 0
+        open_shard(part_no)
+        try:
             for batch in pf.iter_batches(batch_size=4096, columns=[col]):
                 rows = batch.column(col).to_pylist()
                 texts = [t for t in rows if t and len(t) >= args.min_chars]
-                out.write("\n\n".join(texts))
-                if texts and not texts[-1].endswith("\n"):
-                    out.write("\n")
+                fh = state["fh"]
+                for t in texts:
+                    chunk = t + "\n\n"
+                    fh.write(chunk)
+                    state["size"] += len(chunk.encode("utf-8"))
                 docs += len(texts)
                 chars += sum(len(t) for t in texts)
                 if docs % (1 << 20) < 4096:
                     print(f"  {docs} docs, {chars/1e6:.0f}M chars", flush=True)
-        os.replace(tmp, os.path.join(args.out, out_name))
+                if state["size"] >= SHARD_BYTES:
+                    close_shard(roll=True)
+                    part_no += 1
+                    open_shard(part_no)
+        finally:
+            close_shard(roll=True)
+
         rec = {
             "source": f"HuggingFaceFW/fineweb-2 ben_Beng train shard {i}",
             "license": "ODC-By",
-            "shard": out_name,
             "docs": docs,
             "chars": chars,
         }
         with open(manifest_path, "a", encoding="utf-8") as man:
             man.write(json.dumps(rec) + "\n")
-        print(f"shard {i} -> {out_name}: {docs} docs, {chars/1e6:.0f}M chars", flush=True)
+        print(f"shard {i}: {docs} docs, {chars/1e6:.0f}M chars total", flush=True)
 
 
 def main() -> None:

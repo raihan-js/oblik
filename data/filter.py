@@ -51,7 +51,9 @@ def stopword_hits(text: str, lang: str) -> float:
 
 def strip_boilerplate(text: str) -> str:
     lines = [l for l in text.splitlines() if not any(p.match(l) for p in BOILERPLATE_PATTERNS)]
-    return "\n".join(lines)
+    text = "\n".join(lines)
+    # empty ()/[] left by stripped templates (observed in bnwiki output)
+    return re.sub(r"\(\s*\)|\[\s*\]", "", text)
 
 
 def heuristic_ok(text: str, lang: str) -> tuple[bool, dict]:
