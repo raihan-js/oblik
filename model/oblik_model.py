@@ -94,8 +94,8 @@ def apply_rope(x: torch.Tensor, freqs: torch.Tensor, offset: int = 0) -> torch.T
     x_real, x_imag = xr[..., 0], xr[..., 1]
     c = freqs.real[offset:offset + T]
     s = freqs.imag[offset:offset + T]
-    out_real = x_real * c[None, None, :, None, :] - x_imag * s[None, None, :, None, :]
-    out_imag = x_real * s[None, None, :, None, :] + x_imag * c[None, None, :, None, :]
+    out_real = x_real * c[None, None, :, :] - x_imag * s[None, None, :, :]
+    out_imag = x_real * s[None, None, :, :] + x_imag * c[None, None, :, :]
     out = torch.stack((out_real, out_imag), dim=-1).flatten(-2)
     return out.type_as(x)
 
