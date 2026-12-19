@@ -37,7 +37,9 @@ Run with system python3.
 
 Usage:
     python3 data/dedup.py --in data/filtered/bn/ --out data/deduped/bn/
-    python3 data/dedup.py --in data/filtered/en/ --out data/deduped/en/ --exact-only
+    # cross-source (recommended for the final mix): pass every corpus together
+    python3 data/dedup.py --in data/filtered/bn data/filtered/en \
+        data/filtered/math data/filtered/code --out data/deduped/all/
 """
 
 from __future__ import annotations
@@ -109,8 +111,13 @@ def minhash(shs: np.ndarray) -> np.ndarray:
 
 # ---------------------------------------------------------------- phase 0
 
-def phase0_exact(inp: str, out: str) -> dict:
-    """Stream input dirs, drop exact-duplicate normalized texts."""
+def phase0_exact(inps: list[str], out: str) -> dict:
+    """Stream input dirs, drop exact-duplicate normalized texts.
+
+    Multiple --in dirs are deduped ACROSS sources: the same CC document can
+    appear in both the CC-English stream and FineWeb-2 (both CC-derived), and
+    OpenWebMath pages overlap the web crawl. Per-source dedup would miss those.
+    """
     stage1 = os.path.join(out, "stage1.txt")
     starts_path = os.path.join(out, "starts.npy")
     lengths_path = os.path.join(out, "lengths.npy")
@@ -119,30 +126,31 @@ def phase0_exact(inp: str, out: str) -> dict:
     n_in = n_exact = 0
     first = True
     with open(stage1, "wb") as f:
-        for fn in sorted(os.listdir(inp)):
-            if not fn.endswith(".txt"):
-                continue
-            with open(os.path.join(inp, fn), encoding="utf-8", errors="replace") as fh:
-                raw = fh.read()
-            for doc in raw.split("\n\n"):
-                doc = doc.strip()
-                if not doc:
+        for inp in inps:
+            for fn in sorted(os.listdir(inp)):
+                if not fn.endswith(".txt"):
                     continue
-                n_in += 1
-                h = exact_hash(doc)
-                if h in seen:
-                    n_exact += 1
-                    continue
-                seen.add(h)
-                blob = doc.encode("utf-8")
-                if not first:
-                    f.write(b"\n\n")
-                f.write(blob)
-                starts.append(f.tell() - len(blob))
-                lengths.append(len(blob))
-                first = False
-            print(f"  exact: {fn} — {n_in} docs so far, {n_exact} dups",
-                  file=sys.stderr)
+                with open(os.path.join(inp, fn), encoding="utf-8", errors="replace") as fh:
+                    raw = fh.read()
+                for doc in raw.split("\n\n"):
+                    doc = doc.strip()
+                    if not doc:
+                        continue
+                    n_in += 1
+                    h = exact_hash(doc)
+                    if h in seen:
+                        n_exact += 1
+                        continue
+                    seen.add(h)
+                    blob = doc.encode("utf-8")
+                    if not first:
+                        f.write(b"\n\n")
+                    f.write(blob)
+                    starts.append(f.tell() - len(blob))
+                    lengths.append(len(blob))
+                    first = False
+                print(f"  exact: {inp}/{fn} — {n_in} docs so far, {n_exact} dups",
+                      file=sys.stderr)
     np.save(starts_path, np.array(starts, dtype=np.uint64))
     np.save(lengths_path, np.array(lengths, dtype=np.uint64))
     return {"input_docs": n_in, "exact_dups": n_exact, "survivors": n_in - n_exact}
@@ -289,8 +297,10 @@ def phase3_write(out: str) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--in", dest="inp", required=True,
-                    help="directory of *.filtered.txt")
+    ap.add_argument("--in", dest="inp", required=True, nargs="+",
+                    help="one or more directories of *.filtered.txt (deduped "
+                         "across sources — pass all corpora together so CC/"
+                         "FineWeb-2/OpenWebMath overlap is caught)")
     ap.add_argument("--out", dest="out", required=True)
     ap.add_argument("--exact-only", action="store_true",
                     help="skip MinHash (fast pass)")
