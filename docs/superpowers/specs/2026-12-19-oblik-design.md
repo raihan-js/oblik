@@ -11,7 +11,7 @@
 
 Oblik is a small, open-weight, foundation **boilerplate**: a Bengali+English Mixture-of-Experts (MoE) language model trained from scratch on a ~$50 RunPod budget, shipped together with the complete training repo (data pipeline, tokenizer trainer, MoE training loop, eval harness, fine-tuning guide) so that anyone — industries, researchers, the government later — can reproduce it, fine-tune on it, and build on it.
 
-The name: **oblik** is a South Slavic word for "image, appearance, shape, aspect" — sharp, five letters, a hard `-k` ending, in the same European register as the project's naming references. Verified clean at spec time: **zero models named "oblik" on Hugging Face** (org and user both free). The bare GitHub org `oblik` is held by an unrelated design studio, so the code org uses `oblik-ai` (verified free, no user-collision). Handles must be claimed at the start of implementation (see §10).
+The name: **oblik** is a South Slavic word for "image, appearance, shape, aspect" — sharp, five letters, a hard `-k` ending, in the same European register as the project's naming references. Verified clean at spec time: **zero models named "oblik" on Hugging Face**. Distribution is via the owner's **personal repos** (no organizations): a GitHub repo `oblik` and Hugging Face weights under a personal account. See §10.
 
 ## 2. Goals & Non-Goals
 
@@ -166,14 +166,13 @@ oblik/
 - **Code:** Apache 2.0.
 - **Weights:** Apache 2.0 (chosen so industries can fine-tune and deploy without friction — that is the project's purpose).
 - **Data:** Common Crawl terms respected; third-party datasets keep their own licenses; `provenance.jsonl` + model card document everything. Known restriction noted: CC contains text of varying reuse rights; this is standard practice and disclosed, not hidden.
-- Release: Hugging Face org `oblik` (weights) + GitHub org `oblik-ai` (code). The bare GitHub org `oblik` is held by an unrelated design studio, hence the derived handle.
+- Release: GitHub repo `oblik` (code) + Hugging Face weights, under the owner's **personal accounts** — no organizations needed.
 
 ## 10. Naming & Handles
 
 - **Name:** Oblik. Rationale: a South Slavic word for "image / appearance / shape" — sharp, 5 letters, hard `-k` ending, European register matching the project's naming references (onyx / prix / oblik / grom).
-- **Verified clean (2026-12-19):** Hugging Face org `oblik` and user `oblik` are both free; zero HF models named "oblik". GitHub bare org `oblik` is held by an unrelated design studio (Oblik Studio, est. 2018), so the code org uses a derived handle.
-- **Handles:** HF org `oblik` (model weights) · GitHub org `oblik-ai` (code; verified free with no user-collision — the trap that blocks org creation). Model ID target: `oblik/oblik-base`.
-- **First implementation step (Phase A):** claim both handles before anything else — Hugging Face org `oblik`, GitHub org `oblik-ai`.
+- **Verified clean (2026-12-19):** zero HF models named "oblik"; the name is unclaimed in the AI space.
+- **Distribution: personal repos (no orgs).** Code lives in a GitHub repo named `oblik` under the owner's personal account; weights are uploaded under the owner's personal Hugging Face account (model IDs `<hf-username>/oblik-base`, `<hf-username>/oblik-tokenizer`). No organization creation needed. (The bare GitHub *org* `oblik` is held by an unrelated design studio, but that is irrelevant for a personal-account repo.)
 - Domain (optional, later): check `oblik.ai` / `oblik.dev` availability at release time; not a v1 requirement.
 
 ## 11. Phase 2 (optional stretch — only if hours and budget remain)
