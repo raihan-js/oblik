@@ -78,7 +78,7 @@ Single-file PyTorch decoder-only transformer. Numbers below are the starting con
 ### Pipeline stages
 
 1. **Fetch** — Common Crawl WET dumps; download public datasets.
-2. **Filter** — Bangla script ratio (for Bengali target), language ID (CLD3/lingua), heuristic quality: line-length distribution, stopword presence, punctuation density, boilerplate removal.
+2. **Filter** — Bangla script ratio (for Bengali target), language ID (CLD3/lingua), heuristic quality: line-length distribution, stopword presence, punctuation density, boilerplate removal. **Amendment (2026-12-19): `filter.py --lang code`** skips the English-stopword gate for the code slice (prose stopwords like "the/and/of" are absent from `import`/`class`/`def` code — measured 6,271 false rejections on The Stack python shard 0 at stopword_frac=0.0000); it keeps the latin-script, mojibake, concatenated-dump, and punctuation gates. Code retention rose 50.1% → 60.2% docs (93.8% of bytes).
 3. **Dedup** — exact-hash dedup + MinHash LSH near-dedup.
 4. **Mix** — target **40% Bengali / 50% English / 10% code+math**. Floor: 25% Bengali (if Bengali supply falls short, shift the remainder to English; do not pad with low-quality text to hit the ratio).
 5. **Tokenize + shard** — Oblik tokenizer; binary shards + index; a `provenance.jsonl` manifest recording source, license/ToS note, and token count per source (feeds the model card).
@@ -88,6 +88,17 @@ Single-file PyTorch decoder-only transformer. Numbers below are the starting con
 - Total: **6B tokens** (range 5–8B depending on what survives filtering).
 - Bengali: **≥ 1.5B tokens** (honest expectation: CC Bengali is scarce; Wikipedia + news top-up is planned for, not optional).
 - Held-out validation: **10M tokens split off before mixing** (never trained on).
+
+### Measured supply (2026-12-19, tok64k dry-run tokenizer, pre-dedup)
+
+| Slice | Source(s) | Filtered | Tokens (measured) | Notes |
+|---|---|---|---|---|
+| Bengali | FineWeb-2 `ben_Beng` sh0 + Bangla Wikipedia | 17GB / 3.26M docs | **~1.42B** (0.207 tok/char) | below 25% floor → top-up with FineWeb-2 sh1 (+~1.0B → ~2.4B ≈ 40%) |
+| English | Common Crawl (350 segs) | 24.4GB / ~3.88M docs | ~5.7B (est) | ~2× the 3B target; exact count deferred to `mix.py --tokenizer` |
+| Math | OpenWebMath (14 shards) | 1.83GB / 332K docs | **~510M** (0.280 tok/char) | covers ~85% of the 600M code+math slice alone |
+| Code | The Stack v1.0 python (shards 0–3 of 8) | ~3GB | ~225M/shard → ~900M | BigCode RAIL; copyleft dropped (0.07%); 4 shards ≫ need given math=510M |
+
+Densities measured on the dry-run tokenizer; the final tokenizer (trained on the real mix) will re-count exactly via `mix.py --tokenizer`. chars/4 is wrong for all four (underestimates code ~1.4×, Bengali unreliable at 2-byte UTF-8).
 
 ## 6. Training Plan
 
