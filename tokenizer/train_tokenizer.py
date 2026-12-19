@@ -22,7 +22,10 @@ import sys
 from tokenizers import Tokenizer, models, pre_tokenizers, trainers, normalizers
 
 BN_RE = re.compile(r"[\u0980-\u09ff]")
-BN_WORD = re.compile(r"[\u0980-\u09ff]+(?:[\u0980-\u09ff\s]*[\u0980-\u09ff][\u0980-\u09ff\s]*)*")
+# Maximal Bengali-script runs = one Bengali word. NB: allowing \s inside the
+# match (as the first version did) counts a whole sentence as one word and
+# inflates tokens/word ~10x — the gate would fail on every tokenizer.
+BN_WORD = re.compile(r"[\u0980-\u09ff]+")
 EN_WORD = re.compile(r"[A-Za-z]+")
 
 BN_TPW_GATE = 2.2
@@ -80,14 +83,18 @@ def main():
     tok = Tokenizer(models.BPE(unk_token="<unk>"))
     # Whitespace + punctuation pre-tokenization handles both scripts well;
     # Bangla has no word boundaries, so BPE merges must do the work.
-    tok.pre_tokenizer = pre_tokenizers.BertWordPieceTokenizer()
+    # NB: tokenizers 1.0.0 removed `trainers` from the top-level import and
+    # renamed BertWordPieceTokenizer -> BertPreTokenizer (verified 2026-12-19
+    # on 0.23.3). Pinned to tokenizers<1.0 in the scratch venv.
+    tok.pre_tokenizer = pre_tokenizers.BertPreTokenizer()
     trainer = trainers.BpeTrainer(
         vocab_size=args.vocab_size,
         min_frequency=args.min_frequency,
         special_tokens=["<pad>", "<unk>", "<bos>", "<eos>"],
         show_progress=True,
     )
-    tok.train([bn_text, en_text], trainer)
+    # Tokenizer.train() takes file paths, not raw strings; stream via iterator.
+    tok.train_from_iterator([bn_text, en_text], trainer)
 
     os.makedirs(args.out, exist_ok=True)
     tok.save(os.path.join(args.out, "tokenizer.json"))
