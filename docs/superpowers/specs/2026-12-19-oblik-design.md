@@ -70,7 +70,10 @@ Single-file PyTorch decoder-only transformer. Numbers below are the starting con
 | Common Crawl (WET) | Bengali + English web text | Free; filter by Bangla Unicode range U+0980–U+09FF ratio + language ID |
 | Bangla Wikipedia | Bengali | High quality, small |
 | Public Bengali news corpora (HF) | Bengali | Tops up scarce CC Bengali |
-| Code + math slice | English | ~10% of mix; buys reasoning ability |
+| **OpenWebMath** (HF, ungated) | English (math) | ~14.7M near-deduped web math word problems (arXiv 2310.06786); fills the math half of the code+math slice |
+| **The Stack v1.0** (BigCode, Python + selected langs) | English (code) | Fills the code half. BigCode RAIL: keep per-file original licenses, opt-outs honored — recorded per-file in provenance. If HF gates the download, accepting the license is a free one-click agreement (no payment). |
+
+**Code+math decision (2026-12-19):** 10% of mix ≈ 600M tokens split ~50/50 math/code. OpenWebMath for math (ungated, license-clean, purpose-built). The Stack v1.0 permissive subset for code (largest license-vetted public code corpus; v2 requires gated agreement anyway, v1 is the conservative pick). Rejected: StarCoderData (gated, heavier agreement), CC-derived code (too noisy at this slice size), CodeParrot (license murky).
 
 ### Pipeline stages
 
