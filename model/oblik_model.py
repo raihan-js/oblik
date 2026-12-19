@@ -3,12 +3,14 @@
 Self-contained: only needs torch + stdlib. Copy this file anywhere and the
 model runs. Architecture (see docs/superpowers/specs/2026-12-19-oblik-design.md):
 
-- ~1B total / ~415M active params, trained on 6B tokens (Bengali+English+code)
+- ~0.95B total / ~417M active params (block convention, spec §3), trained on
+  6B tokens (Bengali+English+code)
 - 16 layers, d_model 2048, GQA (16 query heads / 4 kv heads, head_dim 128)
 - RoPE positions, RMSNorm (pre-norm), SwiGLU experts, no bias anywhere
 - MoE from layer index 2: 8 routed experts (top-2 softmax routing) + 1 always-on
-  shared expert; load-balancing aux loss (switch-style) to prevent expert collapse
-- Tied embedding / LM head, vocab 32768, context 4096
+  shared expert; load-balancing aux loss (switch-style) + router z-loss to
+  prevent expert collapse and stabilise routing
+- Untied embedding / LM head (spec §3), vocab 32768, context 4096
 
 Smoke test (CPU, ~10s):  python model/oblik_model.py
 """
@@ -39,17 +41,18 @@ class OblikConfig:
     max_seq_len: int = 4096
     dropout: float = 0.0
 
-    # MoE
+    # MoE (spec §3: expert FFN intermediate 768)
     moe_start_layer: int = 2   # layers 0..moe_start_layer-1 are dense
     n_experts: int = 8         # routed experts per MoE layer
     n_shared_experts: int = 1  # always-on experts per MoE layer
-    expert_dim: int = 1024     # SwiGLU intermediate dim per expert
+    expert_dim: int = 768      # SwiGLU intermediate dim per expert
     top_k: int = 2             # routed experts per token
     aux_loss_coef: float = 0.01
+    z_loss_coef: float = 0.001  # router z-loss (spec §3)
 
-    dense_dim: int = 2048      # intermediate dim of the dense layers (0..moe_start-1)
+    dense_dim: int = 4096      # intermediate dim of the dense layers (spec §3)
 
-    tie_embeddings: bool = True
+    tie_embeddings: bool = False  # spec §3: untied embedding / LM head
 
     def to_json(self, path: str) -> None:
         import json
@@ -203,7 +206,10 @@ class MoELayer(nn.Module):
         P = probs.mean(0)
         aux_loss = self.cfg.n_experts * (f * P).sum()
 
-        stats = {"aux_loss": aux_loss, "expert_frac": f.detach()}
+        # Router z-loss (spec §3): penalise large router logits; stabilises
+        # routing at small scale.
+        z_loss = (torch.logsumexp(logits, dim=-1) ** 2).mean()
+        stats = {"aux_loss": aux_loss, "z_loss": z_loss, "expert_frac": f.detach()}
         return y.view(B, T, D), stats
 
 
@@ -260,6 +266,7 @@ class OblikForCausalLM(nn.Module):
         B, T = idx.shape
         x = self.tok_emb(idx)
         total_aux = None
+        total_z = None
         expert_fracs = []
         new_cache = []
         for i, block in enumerate(self.blocks):
@@ -269,6 +276,7 @@ class OblikForCausalLM(nn.Module):
                 new_cache.append(cache_slot)
             if stats.get("aux_loss") is not None:
                 total_aux = stats["aux_loss"] if total_aux is None else total_aux + stats["aux_loss"]
+                total_z = stats["z_loss"] if total_z is None else total_z + stats["z_loss"]
                 expert_fracs.append(stats["expert_frac"])
 
         x = self.ln_f(x)
@@ -281,9 +289,11 @@ class OblikForCausalLM(nn.Module):
             loss = F.cross_entropy(shift_logits.view(-1, self.cfg.vocab_size), shift_labels.view(-1))
             out["loss"] = loss
             if total_aux is not None:
-                out["loss"] = loss + self.cfg.aux_loss_coef * total_aux
+                out["loss"] = (loss + self.cfg.aux_loss_coef * total_aux
+                               + self.cfg.z_loss_coef * total_z)
                 out["lm_loss"] = loss.detach()
                 out["aux_loss"] = total_aux.detach()
+                out["z_loss"] = total_z.detach()
                 out["expert_frac"] = torch.stack(expert_fracs)  # (n_moe_layers, n_experts)
         return out
 
@@ -311,16 +321,16 @@ class OblikForCausalLM(nn.Module):
 # --------------------------------------------------------------------------
 
 def count_parameters(model: nn.Module) -> dict:
+    """Spec §3 convention: active = transformer blocks only (embeddings and
+    LM head excluded); routed experts counted at their top_k/n_experts duty
+    cycle. The ≤1.2B total / ≤450M active gates apply to these numbers."""
     total = sum(p.numel() for p in model.parameters())
-    # Active params: embeddings + all attention/norms + dense layers + (top_k+shared)/n_experts of MoE weights
-    active = 0
-    for name, p in model.named_parameters():
-        if ".experts." in name and ".shared." not in name:
-            # routed expert: only top_k/n_experts active on average
-            active += p.numel() * (model.cfg.top_k / model.cfg.n_experts)
-        else:
-            active += p.numel()
-    return {"total": total, "active_approx": int(active),
+    routed_total = sum(p.numel() for n, p in model.named_parameters()
+                       if ".experts." in n and ".shared." not in n)
+    emb_head = sum(p.numel() for n, p in model.named_parameters()
+                   if n.startswith("tok_emb") or n.startswith("lm_head"))
+    active = total - emb_head - routed_total * (1 - model.cfg.top_k / model.cfg.n_experts)
+    return {"total": total, "active": int(active),
             "total_M": round(total / 1e6, 1), "active_M": round(active / 1e6, 1)}
 
 
@@ -331,14 +341,18 @@ if __name__ == "__main__":
     model = model.to(torch.float32)
 
     counts = count_parameters(model)
-    print(f"total params:  {counts['total_M']}M  (spec target ~950M-1B)")
-    print(f"active params: {counts['active_M']}M  (spec target ~415M)")
+    print(f"total params:  {counts['total_M']}M  (Phase 0 gate: <=1200M, spec §3)")
+    print(f"active params: {counts['active_M']}M  (Phase 0 gate: <=450M, block convention, spec §3)")
+    # Phase 0 gates (spec §3) — enforced mechanically, not by comment.
+    assert counts["total"] <= 1.2e9, "PHASE 0 GATE FAIL: total params > 1.2B"
+    assert counts["active"] <= 450e6, "PHASE 0 GATE FAIL: active params > 450M"
 
     # Forward + backward smoke test on CPU
     idx = torch.randint(0, cfg.vocab_size, (2, 128))
     labels = idx.clone()
     out = model(idx, labels=labels)
-    print(f"loss: {out['loss'].item():.4f}  lm: {out['lm_loss'].item():.4f}  aux: {out['aux_loss'].item():.4f}")
+    print(f"loss: {out['loss'].item():.4f}  lm: {out['lm_loss'].item():.4f}  "
+          f"aux: {out['aux_loss'].item():.4f}  z: {out['z_loss'].item():.4f}")
     out["loss"].backward()
     grad_ok = all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
     print(f"backward ok, all grads finite: {grad_ok}")

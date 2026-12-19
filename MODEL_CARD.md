@@ -10,8 +10,8 @@
 |---|---|
 | Name | Oblik |
 | Type | Bengali+English Mixture-of-Experts causal LM, trained from scratch |
-| Total params | ~1.0B (verify with `python model/oblik_model.py`) |
-| Active params | ~415M (top-2 of 8 routed experts + 1 shared) |
+| Total params | 947M (verified by `python model/oblik_model.py`) |
+| Active params | 417M (block convention: top-2 of 8 routed experts + 1 shared; embeddings/head excluded) |
 | Layers | 16 (d_model 2048, GQA 16q/4kv) |
 | Context | 4,096 tokens |
 | Tokenizer | BPE, 32,768 vocab (gate: Bengali ≤2.2 tok/word, English ≤1.5) |

@@ -49,7 +49,7 @@ Single-file PyTorch decoder-only transformer. Numbers below are the starting con
 | Context length | 4096 |
 | Embeddings | Untied (separate input embedding and LM head) |
 
-**Parameter budget (verified in Phase 0):** ≤ 1.2B total, ≤ 450M active. Estimated at config above: ~0.95B total / ~415M active.
+**Parameter budget (verified in Phase 0):** ≤ 1.2B total, ≤ 450M active. Estimated at config above: ~0.95B total / ~415M active. **Phase 0 verification (2026-12-19, smoke test): 947.2M total / 416.6M active — both gates pass.**
 
 **Why these choices:** MoE-from-layer-2, shared expert, z-loss, and load-balance loss are the small-scale MoE stability tricks with track records (DeepSeek/Qwen/OLMoE lineage). GQA and untied embeddings are standard quality-per-byte wins. Everything stays implementable in one readable file — that is the point of a boilerplate.
 

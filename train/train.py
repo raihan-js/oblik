@@ -117,7 +117,7 @@ def build_param_groups(model: torch.nn.Module, weight_decay: float):
     for name, p in model.named_parameters():
         if not p.requires_grad:
             continue
-        if p.ndim <= 1 or "emb" in name.lower() or "norm" in name.lower():
+        if p.ndim <= 1 or "emb" in name.lower() or "head" in name.lower() or "norm" in name.lower():
             no_decay.append(p)
         else:
             decay.append(p)

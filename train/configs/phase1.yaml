@@ -12,11 +12,11 @@ model:
   moe_start_layer: 2
   n_experts: 8
   n_shared_experts: 1
-  expert_dim: 1024
+  expert_dim: 768
   top_k: 2
   aux_loss_coef: 0.01
-  dense_dim: 2048
-  tie_embeddings: true
+  dense_dim: 4096
+  tie_embeddings: false
 
 seq_len: 4096
 data_dir: data/tokens/train    # full 6B-token shards (re-tokenize after gate)
