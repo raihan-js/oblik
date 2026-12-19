@@ -7,6 +7,7 @@ data/raw_wiki/*.bz2
 data/raw_wiki/text/*.txt
 data/raw_fineweb2/*.parquet
 data/raw_fineweb2/*.part
+data/raw_fineweb2/text/
 data/filtered/
 data/deduped/
 data/mixed/
