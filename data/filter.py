@@ -61,7 +61,9 @@ def heuristic_ok(text: str, lang: str) -> tuple[bool, dict]:
     lines = text.splitlines()
     long_lines = [l for l in lines if len(l) > 200]
     stats["long_line_frac"] = len(long_lines) / max(len(lines), 1)
-    if stats["long_line_frac"] > 0.25:  # wall-of-text / menu dumps
+    # Only judge line structure when the text actually has line structure;
+    # single-paragraph docs are one long line by nature.
+    if len(lines) > 3 and stats["long_line_frac"] > 0.25:  # menu/wall-of-text dumps
         return False, {**stats, "reason": "too_much_long_lines"}
     sw = stopword_hits(text, lang)
     stats["stopword_frac"] = sw

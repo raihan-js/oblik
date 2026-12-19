@@ -85,11 +85,15 @@ def precompute_rope_freqs(head_dim: int, max_seq_len: int, theta: float = 10000.
     return torch.polar(torch.ones_like(freqs), freqs)  # complex
 
 
-def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
-    """x: (B, H, T, D) real; cos/sin: (T, D/2) complex."""
+def apply_rope(x: torch.Tensor, freqs: torch.Tensor, offset: int = 0) -> torch.Tensor:
+    """x: (B, H, T, D) real; freqs: complex (max_len, D/2). Positions are
+    taken from [offset : offset+T] so incremental decoding gets correct
+    absolute positions."""
+    T = x.shape[2]
     xr = x.float().reshape(*x.shape[:-1], -1, 2)
     x_real, x_imag = xr[..., 0], xr[..., 1]
-    c, s = cos.real[: x.shape[2]], sin.real[: x.shape[2]]
+    c = freqs.real[offset:offset + T]
+    s = freqs.imag[offset:offset + T]
     out_real = x_real * c[None, None, :, None, :] - x_imag * s[None, None, :, None, :]
     out_imag = x_real * s[None, None, :, None, :] + x_imag * c[None, None, :, None, :]
     out = torch.stack((out_real, out_imag), dim=-1).flatten(-2)
@@ -104,21 +108,17 @@ class CausalSelfAttention(nn.Module):
         self.n_heads = cfg.n_heads
         self.n_kv_heads = cfg.n_kv_heads
         self.head_dim = cfg.head_dim
+        self.max_seq_len = cfg.max_seq_len
         self.wq = nn.Linear(cfg.d_model, cfg.n_heads * cfg.head_dim, bias=False)
         self.wk = nn.Linear(cfg.d_model, cfg.n_kv_heads * cfg.head_dim, bias=False)
         self.wv = nn.Linear(cfg.d_model, cfg.n_kv_heads * cfg.head_dim, bias=False)
         self.wo = nn.Linear(cfg.n_heads * cfg.head_dim, cfg.d_model, bias=False)
-        self.register_buffer("cos", torch.zeros(cfg.max_seq_len, cfg.head_dim // 2), persistent=False)
-        self.register_buffer("sin", torch.zeros(cfg.max_seq_len, cfg.head_dim // 2), persistent=False)
-        self._rope_cache: Optional[torch.Tensor] = None
+        self._rope_cache: Optional[torch.Tensor] = None  # complex (max_seq_len, head_dim/2)
 
-    def _rope(self, seq_len: int, device, dtype) -> None:
+    def _get_rope(self, device) -> torch.Tensor:
         if self._rope_cache is None or self._rope_cache.device != device:
-            freqs = precompute_rope_freqs(self.head_dim, cfg_max := max(seq_len, self.cos.shape[0]))
-            self._rope_cache = freqs
-        c = self._rope_cache[:seq_len]
-        self.cos.copy_(c.real.to(device, dtype))
-        self.sin.copy_(c.imag.to(device, dtype))
+            self._rope_cache = precompute_rope_freqs(self.head_dim, self.max_seq_len).to(device)
+        return self._rope_cache
 
     def forward(self, x: torch.Tensor, kv_cache: Optional[list] = None) -> tuple[torch.Tensor, Optional[list]]:
         B, T, _ = x.shape
@@ -128,13 +128,15 @@ class CausalSelfAttention(nn.Module):
 
         if kv_cache is not None:
             k_prev, v_prev = kv_cache
-            k = torch.cat([k_prev, k], dim=2)
-            v = torch.cat([v_prev, v], dim=2)
+            if k_prev is not None:
+                k = torch.cat([k_prev, k], dim=2)
+                v = torch.cat([v_prev, v], dim=2)
             kv_cache[0], kv_cache[1] = k, v
 
-        self._rope(k.shape[2], x.device, x.dtype)
-        q = apply_rope(q, self.cos, self.sin)
-        k = apply_rope(k, self.cos, self.sin)
+        freqs = self._get_rope(x.device)
+        # q sits at absolute positions [T_k - T_q : T_k]; k spans [0 : T_k]
+        q = apply_rope(q, freqs, offset=k.shape[2] - T)
+        k = apply_rope(k, freqs, offset=0)
 
         # GQA: repeat kv heads to match q heads
         rep = self.n_heads // self.n_kv_heads
@@ -287,18 +289,20 @@ class OblikForCausalLM(nn.Module):
 
     @torch.no_grad()
     def generate(self, idx: torch.Tensor, max_new_tokens: int, temperature: float = 0.8, top_k: int = 0) -> torch.Tensor:
-        """Greedy/softmax sampling with KV cache. idx: (B, T) prompt tokens."""
+        """Sampling with KV cache. First step runs the full prompt; each later
+        step runs only the newest token against the cache. idx: (B, T) prompt."""
         kv_cache = [[None, None] for _ in range(self.cfg.n_layers)]
+        cur = idx
         for _ in range(max_new_tokens):
-            idx_cond = idx[:, -self.cfg.max_seq_len:]
-            out = self(idx_cond, kv_cache=kv_cache)
+            out = self(cur, kv_cache=kv_cache)
             logits = out["logits"][:, -1, :] / temperature
             if top_k > 0:
                 v, _ = logits.topk(top_k)
-                logits[logits < v[:, -1:]] = float("-inf")
+                logits = logits.masked_fill(logits < v[:, -1:], float("-inf"))
             probs = F.softmax(logits, dim=-1)
             next_tok = torch.multinomial(probs, num_samples=1)
             idx = torch.cat([idx, next_tok], dim=1)
+            cur = next_tok
         return idx
 
 

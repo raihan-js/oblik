@@ -37,6 +37,10 @@ def est_tokens(doc: str) -> int:
     return max(1, len(doc) // CHARS_PER_TOKEN_EST)
 
 
+def fmt_tok(n: float) -> str:
+    return f"{n/1e9:.2f}B" if n >= 1e9 else f"{n/1e6:.1f}M"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bn", required=True)
@@ -55,9 +59,10 @@ def main():
     bn_tok = sum(est_tokens(d) for d in bn_docs)
     en_tok = sum(est_tokens(d) for d in en_docs)
     code_tok = sum(est_tokens(d) for d in code_docs)
-    print(f"supply (est tokens): bn={bn_tok/1e9:.2f}B en={en_tok/1e9:.2f}B code={code_tok/1e9:.2f}B")
+    print(f"supply (est tokens): bn={fmt_tok(bn_tok)} en={fmt_tok(en_tok)} code={fmt_tok(code_tok)}")
 
     # Held-out validation split first, per doc, before any mixing.
+    # Val docs are excluded from the training pool (never trained on — spec §5).
     val_target = args.val_tokens
     val_bn, val_en = [], []
     bn_budget = val_target * 0.4
@@ -72,13 +77,14 @@ def main():
             break
         val_en.append(d)
         en_budget -= est_tokens(d)
+    val_ids = {id(d) for d in val_bn} | {id(d) for d in val_en}
     with open(os.path.join(args.out, "val.txt"), "w", encoding="utf-8") as f:
         f.write("\n\n".join(val_bn + val_en))
-    print(f"held-out val: {len(val_bn)} bn + {len(val_en)} en docs (~{(sum(est_tokens(d) for d in val_bn+val_en))/1e6:.1f}M tokens)")
+    print(f"held-out val: {len(val_bn)} bn + {len(val_en)} en docs (~{sum(est_tokens(d) for d in val_bn+val_en)/1e6:.1f}M tokens)")
 
-    # Remaining supply after val split (approximate: val docs removed by count).
-    bn_left = bn_tok - sum(est_tokens(d) for d in val_bn)
-    en_left = en_tok - sum(est_tokens(d) for d in val_en)
+    # Remaining supply after val split (val docs excluded from train pool).
+    bn_left = sum(est_tokens(d) for d in bn_docs if id(d) not in val_ids)
+    en_left = sum(est_tokens(d) for d in en_docs if id(d) not in val_ids)
     total_target = args.target_total_tokens
 
     # Allocate per spec ratios, applying the 25% Bengali floor.
@@ -91,8 +97,8 @@ def main():
         bn_alloc = bn_left
         floor_bn = 0.25 * total_target
         if bn_alloc < floor_bn:
-            print(f"WARNING: Bengali supply {bn_alloc/1e9:.2f}B < 25% floor "
-                  f"{floor_bn/1e9:.2f}B — using all Bengali, shifting remainder to English.",
+            print(f"WARNING: Bengali supply {fmt_tok(bn_alloc)} < 25% floor "
+                  f"{fmt_tok(floor_bn)} — using all Bengali, shifting remainder to English.",
                   flush=True)
         rest = total_target - bn_alloc
         en_alloc = min(en_left, rest - min(want_code, code_tok))
@@ -102,11 +108,12 @@ def main():
         en_alloc = min(want_en, en_left)
         code_alloc = min(want_code, code_tok)
 
-    print(f"allocation (est): bn={bn_alloc/1e9:.2f}B en={en_alloc/1e9:.2f}B code={code_alloc/1e9:.2f}B")
+    print(f"allocation (est): bn={fmt_tok(bn_alloc)} en={fmt_tok(en_alloc)} code={fmt_tok(code_alloc)}")
 
     def sample_to(docs: list[str], budget: float) -> list[str]:
-        """Shuffle and take docs until budget exhausted (doc-granular)."""
-        pool = docs[:]
+        """Shuffle and take docs until budget exhausted (doc-granular),
+        excluding held-out val docs."""
+        pool = [d for d in docs if id(d) not in val_ids]
         rng.shuffle(pool)
         out, used = [], 0.0
         for d in pool:
