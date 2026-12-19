@@ -172,6 +172,15 @@ def cmd_convert(args) -> None:
                 texts = [t for t in texts_all if t and len(t) >= args.min_chars]
                 fh = state["fh"]
                 for t in texts:
+                    # OpenWebMath text preserves HTML paragraph structure
+                    # (internal blank lines). filter.py splits docs on blank
+                    # lines, which fragments each doc ~16x and drops ~40% of
+                    # chars to too_short (measured 2026-12-19: 59.5% char
+                    # retention). Collapse internal blank lines -> single
+                    # newlines so each source doc stays one unit. 98% of docs
+                    # have internal blanks; 94.2% then pass the >3000-char-line
+                    # dump gate (only genuine wall-of-text is rejected).
+                    t = re.sub(r"\n[ \t]*\n+", "\n", t)
                     chunk = t + "\n\n"
                     fh.write(chunk)
                     state["size"] += len(chunk.encode("utf-8"))
