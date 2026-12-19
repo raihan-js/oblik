@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import io
 import json
 import os
 import random
@@ -56,6 +57,18 @@ def http_get(url: str, timeout: int = 120) -> bytes:
 
 def sha256_bytes(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+def gunzip_bytes(raw: bytes) -> bytes:
+    """Multi-member-safe gzip decompression.
+
+    CC-MAIN-2026-51 WET files are gzip streams made of tens of thousands of
+    tiny members (~0.6-2.5KB each). gzip.decompress() is O(n^2) on such
+    files — it copies the whole remaining buffer per member (measured: >10min
+    hang on a 70MB segment, 2026-12-19). GzipFile's reader handles member
+    boundaries linearly: 190MB out in 1.9s, output verified against gunzip.
+    """
+    return gzip.GzipFile(fileobj=io.BytesIO(raw)).read()
 
 
 def parse_wet(text: str):
@@ -94,7 +107,7 @@ def fetch_cc_segment(segment_url: str, out_dir: str, lang: str) -> dict:
     """Fetch one WET segment; keep only records tagged with the target language."""
     os.makedirs(out_dir, exist_ok=True)
     raw = http_get(segment_url)
-    text = gzip.decompress(raw).decode("utf-8", errors="replace")
+    text = gunzip_bytes(raw).decode("utf-8", errors="replace")
     want = TARGET_LANGS[lang]
     kept, n_total = [], 0
     for _url, langs, body in parse_wet(text):
@@ -138,6 +151,8 @@ def main():
     ap.add_argument("--sample", type=int, default=0, help="sample N segments (0 = all)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--segments-out", default=None)
+    ap.add_argument("--segments-file", help="file with one CC segment URL per line")
+    ap.add_argument("--segments", nargs="*", help="inline segment URLs")
     args = ap.parse_args()
 
     if args.list_segments:
@@ -149,16 +164,11 @@ def main():
         print("TODO: set corpus URLs in fetch_corpus() registry, then re-run.", file=sys.stderr)
         sys.exit(1)
 
-    ap2 = argparse.ArgumentParser()
-    ap2.add_argument("--segments-file", help="file with one CC segment URL per line")
-    ap2.add_argument("--segments", nargs="*", help="inline segment URLs")
-    args2 = ap.parse_args()
-
     urls = []
-    if args2.segments_file:
-        urls = [l.strip() for l in open(args2.segments_file) if l.strip()]
-    if args2.segments:
-        urls.extend(args2.segments)
+    if args.segments_file:
+        urls = [l.strip() for l in open(args.segments_file) if l.strip()]
+    if args.segments:
+        urls.extend(args.segments)
     if not urls:
         print("No segments given. Build one with --list-segments --crawl <CRAWL> "
                "--sample <N> (see module docstring), then re-run with --segments-file.",
@@ -166,6 +176,7 @@ def main():
         sys.exit(1)
 
     manifest_path = os.path.join(args.out, "manifest.jsonl")
+    os.makedirs(args.out, exist_ok=True)
     with open(manifest_path, "a", encoding="utf-8") as man:
         for url in urls[: args.limit]:
             try:
