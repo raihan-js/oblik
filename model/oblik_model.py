@@ -193,7 +193,7 @@ class MoELayer(nn.Module):
             y.index_add_(0, tok_idx, expert(flat[tok_idx]) * w)
 
         for expert in self.shared:
-            y = y + expert(x)
+            y = y + expert(x).view(-1, D)
 
         # Switch-style aux loss: n_experts * sum(f_e * P_e) to spread load.
         n = flat.shape[0]
