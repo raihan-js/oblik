@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+out/
+data/raw/
+data/filtered/
+data/deduped/
+data/mixed/
+data/tokens/
+tokenizer/oblik-tokenizer/
+*.pt
+*.safetensors
+.venv/
