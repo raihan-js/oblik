@@ -115,8 +115,12 @@ def fetch_cc_segment(segment_url: str, out_dir: str, lang: str) -> dict:
         if set(langs) & want:
             kept.append(body.strip())
     out_path = os.path.join(out_dir, f"cc_{lang}_{os.path.basename(segment_url)}.txt")
-    with open(out_path, "w", encoding="utf-8") as f:
+    # atomic write: temp file + rename, so a crash mid-write never leaves a
+    # partial shard that a later idempotent re-run would skip as complete.
+    tmp_path = out_path + ".part"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         f.write("\n\n".join(kept))
+    os.replace(tmp_path, out_path)
     return {
         "source": "common_crawl_wet",
         "url": segment_url,
@@ -179,13 +183,17 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     with open(manifest_path, "a", encoding="utf-8") as man:
         for url in urls[: args.limit]:
+            out_path = os.path.join(args.out, f"cc_{args.lang}_{os.path.basename(url)}.txt")
+            if os.path.exists(out_path):
+                continue  # idempotent re-runs: skip shards already fetched
             try:
                 rec = fetch_cc_segment(url, args.out, args.lang)
                 man.write(json.dumps(rec) + "\n")
+                man.flush()
                 print(f"fetched {rec['documents']}/{rec['total_records']} docs "
-                      f"({args.lang}) from {url}")
+                      f"({args.lang}) from {url}", flush=True)
             except Exception as e:  # network failures should not kill the batch
-                print(f"WARN: {url}: {e}", file=sys.stderr)
+                print(f"WARN: {url}: {e}", file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":
