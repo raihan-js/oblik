@@ -119,10 +119,20 @@ def cmd_convert(args) -> None:
 
         part_no = 0
         open_shard(part_no)
+        n_bad_rg = 0
         try:
-            for batch in pf.iter_batches(batch_size=4096, columns=[col]):
-                rows = batch.column(col).to_pylist()
-                texts = [t for t in rows if t and len(t) >= args.min_chars]
+            # row-group iteration with fault tolerance: the 2026-12-19 download
+            # of shard 0 had exactly 1 corrupt ZSTD row group out of 2,912
+            # (verified by per-group read test); skipping it loses ~0.03% of
+            # rows, far cheaper than a 4.8GB re-download.
+            for rg in range(pf.metadata.num_row_groups):
+                try:
+                    tbl = pf.read_row_group(rg, columns=[col])
+                except Exception as e:
+                    n_bad_rg += 1
+                    print(f"  WARN: row group {rg} unreadable ({str(e)[:60]}) — skipping", flush=True)
+                    continue
+                texts = [t for t in tbl.column(col).to_pylist() if t and len(t) >= args.min_chars]
                 fh = state["fh"]
                 for t in texts:
                     chunk = t + "\n\n"
@@ -130,8 +140,8 @@ def cmd_convert(args) -> None:
                     state["size"] += len(chunk.encode("utf-8"))
                 docs += len(texts)
                 chars += sum(len(t) for t in texts)
-                if docs % (1 << 20) < 4096:
-                    print(f"  {docs} docs, {chars/1e6:.0f}M chars", flush=True)
+                if (rg + 1) % 500 == 0:
+                    print(f"  row group {rg+1}/{pf.metadata.num_row_groups}, {docs} docs, {chars/1e6:.0f}M chars", flush=True)
                 if state["size"] >= SHARD_BYTES:
                     close_shard(roll=True)
                     part_no += 1
@@ -144,6 +154,7 @@ def cmd_convert(args) -> None:
             "license": "ODC-By",
             "docs": docs,
             "chars": chars,
+            "row_groups_skipped_corrupt": n_bad_rg,
         }
         with open(manifest_path, "a", encoding="utf-8") as man:
             man.write(json.dumps(rec) + "\n")
