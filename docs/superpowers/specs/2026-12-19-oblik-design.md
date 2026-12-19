@@ -1,7 +1,7 @@
-# Gannet — Design Spec
+# Oblik — Design Spec
 
 **Date:** 2026-12-19
-**Status:** Approved design, pending spec review
+**Status:** Approved — name locked (**Oblik**), ready for implementation
 **Author:** Raihan (with AI assistance)
 **Budget cap:** $50 total (RunPod)
 
@@ -9,9 +9,9 @@
 
 ## 1. Summary
 
-Gannet is a small, open-weight, foundation **boilerplate**: a Bengali+English Mixture-of-Experts (MoE) language model trained from scratch on a ~$50 RunPod budget, shipped together with the complete training repo (data pipeline, tokenizer trainer, MoE training loop, eval harness, fine-tuning guide) so that anyone — industries, researchers, the government later — can reproduce it, fine-tune on it, and build on it.
+Oblik is a small, open-weight, foundation **boilerplate**: a Bengali+English Mixture-of-Experts (MoE) language model trained from scratch on a ~$50 RunPod budget, shipped together with the complete training repo (data pipeline, tokenizer trainer, MoE training loop, eval harness, fine-tuning guide) so that anyone — industries, researchers, the government later — can reproduce it, fine-tune on it, and build on it.
 
-The name: the gannet is a seabird that plunge-dives into the sea with surgical precision — a small, precise model that goes deep on Bengali. The name was verified clean at spec time: **zero models named "gannet" on Hugging Face**; GitHub has only tiny non-AI projects (top hit: a 14★ MATLAB toolkit). Handles must be claimed at the start of implementation (see §10).
+The name: **oblik** is a South Slavic word for "image, appearance, shape, aspect" — sharp, five letters, a hard `-k` ending, in the same European register as the project's naming references. Verified clean at spec time: **zero models named "oblik" on Hugging Face** (org and user both free). The bare GitHub org `oblik` is held by an unrelated design studio, so the code org uses `oblik-ai` (verified free, no user-collision). Handles must be claimed at the start of implementation (see §10).
 
 ## 2. Goals & Non-Goals
 
@@ -19,7 +19,7 @@ The name: the gannet is a seabird that plunge-dives into the sea with surgical p
 
 1. A trained open-weight MoE base model (~1B total / ~400M active params), Bengali+English.
 2. The **repo as boilerplate**: data pipeline, tokenizer trainer, single-file MoE definition, training loop, RunPod runbook, eval harness, LoRA fine-tuning guide, model card.
-3. An eval report showing Gannet vs same-size open baselines (SmolLM2-360M base, Qwen3-0.6B base).
+3. An eval report showing Oblik vs same-size open baselines (SmolLM2-360M base, Qwen3-0.6B base).
 4. Release under Apache 2.0 on Hugging Face + GitHub.
 
 ### Non-goals (v1)
@@ -77,7 +77,7 @@ Single-file PyTorch decoder-only transformer. Numbers below are the starting con
 2. **Filter** — Bangla script ratio (for Bengali target), language ID (CLD3/lingua), heuristic quality: line-length distribution, stopword presence, punctuation density, boilerplate removal.
 3. **Dedup** — exact-hash dedup + MinHash LSH near-dedup.
 4. **Mix** — target **40% Bengali / 50% English / 10% code+math**. Floor: 25% Bengali (if Bengali supply falls short, shift the remainder to English; do not pad with low-quality text to hit the ratio).
-5. **Tokenize + shard** — Gannet tokenizer; binary shards + index; a `provenance.jsonl` manifest recording source, license/ToS note, and token count per source (feeds the model card).
+5. **Tokenize + shard** — Oblik tokenizer; binary shards + index; a `provenance.jsonl` manifest recording source, license/ToS note, and token count per source (feeds the model card).
 
 ### Volume targets
 
@@ -135,7 +135,7 @@ Local (RTX 3060) + one short RunPod 4090 session:
 ## 8. Repo Layout (the boilerplate itself)
 
 ```
-gannet/
+oblik/
 ├── README.md               # quickstart: train it, run it, fine-tune it
 ├── data/
 │   ├── fetch_cc.py
@@ -145,9 +145,9 @@ gannet/
 │   └── provenance.jsonl    # generated: source/license/token-count per source
 ├── tokenizer/
 │   ├── train_tokenizer.py
-│   └── gannet-tokenizer/   # generated artifacts
+│   └── oblik-tokenizer/    # generated artifacts
 ├── model/
-│   ├── gannet_model.py     # single-file MoE definition
+│   ├── oblik_model.py      # single-file MoE definition
 │   └── config.py
 ├── train/
 │   ├── train.py            # training loop
@@ -157,7 +157,7 @@ gannet/
 │   ├── harness.py
 │   └── benchmarks/         # belebele, flores, custom QA scripts
 ├── finetune/
-│   └── LORA_GUIDE.md       # how industries fine-tune Gannet
+│   └── LORA_GUIDE.md       # how industries fine-tune Oblik
 └── MODEL_CARD.md           # license, data provenance, evals, limitations
 ```
 
@@ -166,17 +166,19 @@ gannet/
 - **Code:** Apache 2.0.
 - **Weights:** Apache 2.0 (chosen so industries can fine-tune and deploy without friction — that is the project's purpose).
 - **Data:** Common Crawl terms respected; third-party datasets keep their own licenses; `provenance.jsonl` + model card document everything. Known restriction noted: CC contains text of varying reuse rights; this is standard practice and disclosed, not hidden.
-- Release: HF org + GitHub org under the same name.
+- Release: Hugging Face org `oblik` (weights) + GitHub org `oblik-ai` (code). The bare GitHub org `oblik` is held by an unrelated design studio, hence the derived handle.
 
 ## 10. Naming & Handles
 
-- **Name:** Gannet. Rationale: plunge-diving seabird = small, precise, goes deep. Verified clean at spec time (0 HF models; no AI-project collisions on GitHub).
-- **First implementation step:** claim handles before anything else — Hugging Face org and GitHub org. Likely needed fallbacks if `gannet` is squatted as an org: `gannet-bd`, `teamgannet`. Model ID target: `gannet-bd/gannet-base` (or `gannet/gannet-base` if clean).
-- Domain (optional, later): check `gannet.ai` / `gannet.dev` availability at release time; not a v1 requirement.
+- **Name:** Oblik. Rationale: a South Slavic word for "image / appearance / shape" — sharp, 5 letters, hard `-k` ending, European register matching the project's naming references (onyx / prix / oblik / grom).
+- **Verified clean (2026-12-19):** Hugging Face org `oblik` and user `oblik` are both free; zero HF models named "oblik". GitHub bare org `oblik` is held by an unrelated design studio (Oblik Studio, est. 2018), so the code org uses a derived handle.
+- **Handles:** HF org `oblik` (model weights) · GitHub org `oblik-ai` (code; verified free with no user-collision — the trap that blocks org creation). Model ID target: `oblik/oblik-base`.
+- **First implementation step (Phase A):** claim both handles before anything else — Hugging Face org `oblik`, GitHub org `oblik-ai`.
+- Domain (optional, later): check `oblik.ai` / `oblik.dev` availability at release time; not a v1 requirement.
 
 ## 11. Phase 2 (optional stretch — only if hours and budget remain)
 
-**Vision bolt-on, SmolVLM-style:** freeze the trained Gannet MoE; attach a pretrained SigLIP vision encoder; train only the projector/connector + LoRA on image-caption data + Bengali OCR data (newspaper scans, public forms). This is the only honest path to "multimodal" at this budget — native multimodal from scratch is explicitly out of scope.
+**Vision bolt-on, SmolVLM-style:** freeze the trained Oblik MoE; attach a pretrained SigLIP vision encoder; train only the projector/connector + LoRA on image-caption data + Bengali OCR data (newspaper scans, public forms). This is the only honest path to "multimodal" at this budget — native multimodal from scratch is explicitly out of scope.
 
 ## 12. Government / NID Stance
 
