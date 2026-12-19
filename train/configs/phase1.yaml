@@ -23,6 +23,7 @@ data_dir: data/tokens/train    # full 6B-token shards (re-tokenize after gate)
 
 train:
   out_dir: out/phase1
+  val_dir: data/tokens/val     # held-out shards; evaluated at each checkpoint
   total_steps: 22900           # 6B / 262144 ≈ 22.9K
   grad_accum: 64               # 4096 * 64 = 262144 tokens/step
   peak_lr: 3.0e-4

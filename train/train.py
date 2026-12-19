@@ -189,6 +189,31 @@ def main():
         if rank == 0:
             print(f"resumed from {args.resume} at step {start_step}")
 
+    # Optional held-out val eval at each checkpoint (spec §6: keep best-val).
+    val_dir = t.get("val_dir")
+    val_dl = None
+    if val_dir and os.path.isdir(val_dir):
+        val_ds = PackedDataset(val_dir, seq_len)
+        val_dl = DataLoader(val_ds, batch_size=1, num_workers=0, drop_last=True)
+        device = torch.device(f"cuda:{rank}" if torch.cuda.is_available() else "cpu")
+
+        @torch.no_grad()
+        def evaluate(n_batches: int = 20) -> float:
+            raw_model.eval()
+            tot, n = 0.0, 0
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                for i, batch in enumerate(val_dl):
+                    if i >= n_batches:
+                        break
+                    ids = batch["input_ids"].to(device)
+                    out = raw_model(ids, labels=ids)
+                    tot += out["lm_loss"].item()
+                    n += 1
+            raw_model.train()
+            return tot / max(n, 1)
+    else:
+        evaluate = None
+
     out_dir = t["out_dir"]
     os.makedirs(out_dir, exist_ok=True)
     log_path = os.path.join(out_dir, "log.jsonl")
@@ -260,13 +285,19 @@ def main():
             aux_acc = 0.0
             tokens_since_log = 0
 
-        # Checkpointing: keep last 5 + best-val
+        # Checkpointing: keep last 5 numbered + ckpt-last + best-val
         if step % t.get("ckpt_every", 1000) == 0 and rank == 0:
             ck = {"model": raw_model.state_dict(), "opt": opt.state_dict(), "step": step,
                   "cfg": cfg_dict}
             torch.save(ck, os.path.join(out_dir, f"ckpt-{step:07d}.pt"))
             last = os.path.join(out_dir, "ckpt-last.pt")
             torch.save(ck, last)
+            if evaluate is not None:
+                v = evaluate()
+                print(f"[val] step {step}: val_loss={v:.4f} (best {min(best_val, v):.4f})")
+                if v < best_val:
+                    best_val = v
+                    torch.save(ck, os.path.join(out_dir, "ckpt-best.pt"))
             # prune: keep last 5 numbered
             cks = sorted(f for f in os.listdir(out_dir) if f.startswith("ckpt-") and f != "ckpt-last.pt" and f != "ckpt-best.pt")
             for old in cks[:-5]:
