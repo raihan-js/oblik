@@ -23,7 +23,11 @@ import re
 import sys
 import unicodedata
 
-BN_STOPWORDS = {"এবং", "এর", "এটি", "থেকে", "সঙ্গে", "করে", "হয়", "কিন্তু", "যে", "জন্য"}
+BN_STOPWORDS = {
+    "এবং", "এর", "এটি", "থেকে", "সঙ্গে", "করে", "হয়", "কিন্তু", "যে", "জন্য",
+    "এই", "তা", "ও", "একটি", "ছিল", "আছে", "না", "নিয়ে", "দিয়ে", "হয়ে",
+    "ইত্যাদি", "অথবা", "যেমন", "প্রতি", "সম্পর্কে", "পরে", "সাথে", "করা",
+}
 EN_STOPWORDS = {"the", "and", "of", "to", "in", "is", "that", "for", "with", "as", "was", "on", "be"}
 
 BOILERPLATE_PATTERNS = [
@@ -42,7 +46,11 @@ def bangla_ratio(text: str) -> float:
 
 
 def stopword_hits(text: str, lang: str) -> float:
-    words = re.findall(r"\w+", text.lower())
+    # NB: \w+ is wrong for Bengali — vowel signs (matras) are Unicode Mn marks
+    # and \w does not match them, fragmenting words into single consonants
+    # (measured 2026-12-19: stopword_frac median 0.000, 41% false rejections).
+    # Bengali/English words are whitespace-delimited: split, then trim punctuation.
+    words = [w for w in (re.sub(r"^\W+|\W+$", "", x) for x in text.lower().split()) if w]
     if not words:
         return 0.0
     stops = BN_STOPWORDS if lang == "bn" else EN_STOPWORDS
@@ -61,12 +69,12 @@ def heuristic_ok(text: str, lang: str) -> tuple[bool, dict]:
     if len(text) < 200:
         return False, {"reason": "too_short"}
     lines = text.splitlines()
-    long_lines = [l for l in lines if len(l) > 200]
-    stats["long_line_frac"] = len(long_lines) / max(len(lines), 1)
-    # Only judge line structure when the text actually has line structure;
-    # single-paragraph docs are one long line by nature.
-    if len(lines) > 3 and stats["long_line_frac"] > 0.25:  # menu/wall-of-text dumps
-        return False, {**stats, "reason": "too_much_long_lines"}
+    # wall-of-text detector: a single >3000-char line means concatenated page
+    # dump. (Previous long-line-fraction gate rejected 33% of normal Bengali
+    # articles — headline line + one long paragraph line is standard structure,
+    # measured 2026-12-19.)
+    if lines and max(len(l) for l in lines) > 3000:
+        return False, {"reason": "concatenated_dump"}
     sw = stopword_hits(text, lang)
     stats["stopword_frac"] = sw
     if sw < 0.01:
