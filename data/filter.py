@@ -45,6 +45,18 @@ def bangla_ratio(text: str) -> float:
     return bn / total
 
 
+def latin_ratio(text: str) -> float:
+    """Latin letters / all letters. Catches CJK/kana/etc. spam mislabeled 'eng'
+    by CC langid (measured 2026-12-19: 3-13% CJK per segment, chat-room spam
+    family). ASCII + Latin Ext-A/B + Latin Ext-Add ranges cover real English."""
+    total = sum(1 for c in text if unicodedata.category(c)[0] in "LN")
+    if total == 0:
+        return 0.0
+    latin = sum(1 for c in text
+                if "\u0041" <= c <= "\u024f" or "\u1e00" <= c <= "\u1eff")
+    return latin / total
+
+
 def stopword_hits(text: str, lang: str) -> float:
     # NB: \w+ is wrong for Bengali — vowel signs (matras) are Unicode Mn marks
     # and \w does not match them, fragmenting words into single consonants
@@ -110,6 +122,11 @@ def main():
         if args.lang == "bn":
             r = bangla_ratio(doc)
             if r < args.min_bn_ratio:
+                rejected["script_ratio"] += 1
+                continue
+        else:
+            r = latin_ratio(doc)
+            if r < 0.50:
                 rejected["script_ratio"] += 1
                 continue
         ok, _ = heuristic_ok(doc, args.lang)
