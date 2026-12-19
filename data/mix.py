@@ -31,13 +31,20 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import multiprocessing
 import os
 import sys
 import time
+from concurrent.futures.process import BrokenProcessPool
 
 import numpy as np
+
+# tokenizers' native (Rust/rayon) encoder has crashed under sustained parallel
+# load (SIGSEGV in BPE training, heap corruption in encode_batch). One thread
+# pool per worker process is plenty when we already run `--procs` workers.
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 SRC_NAMES = ["bn", "en", "math", "code"]
 SRC_IDS = {name: i for i, name in enumerate(SRC_NAMES)}
@@ -59,19 +66,25 @@ LICENSE_NOTES = {
 _W: dict = {}
 
 
-def _init_count_worker(tok_path: str) -> None:
-    from tokenizers import Tokenizer
-    _W["tok"] = Tokenizer.from_file(tok_path)
+def _get_tok():
+    """Lazy per-worker tokenizer load (ProcessPoolExecutor has no init hook)."""
+    tok = _W.get("tok")
+    if tok is None:
+        from tokenizers import Tokenizer
+        tok = Tokenizer.from_file(_W["tok_path"])
+        _W["tok"] = tok
+    return tok
 
 
 def _count_range(bounds) -> tuple[int, np.ndarray]:
     a, b = bounds
-    tok = _W["tok"]
+    tok = _get_tok()
     shard_dir, shard, off, length = (_W["shard_dir"], _W["shard"],
                                      _W["off"], _W["length"])
     counts = np.empty(b - a, dtype=np.uint32)
     fh_cache: dict[int, object] = {}
     texts: list[str] = []
+    nbytes = 0
     pos = 0
     for i in range(a, b):
         s = int(shard[i])
@@ -80,13 +93,18 @@ def _count_range(bounds) -> tuple[int, np.ndarray]:
             f = open(os.path.join(shard_dir, f"deduped_{s:05d}.txt"), "rb")
             fh_cache[s] = f
         f.seek(int(off[i]))
-        texts.append(f.read(int(length[i])).decode("utf-8", errors="replace"))
-        if len(texts) == ENCODE_BATCH or i == b - 1:
+        raw = f.read(int(length[i]))
+        texts.append(raw.decode("utf-8", errors="replace"))
+        nbytes += len(raw)
+        # flush on batch size OR a byte budget, so one pathological batch can
+        # never hand the native encoder an unbounded buffer
+        if len(texts) == ENCODE_BATCH or nbytes > 8_000_000 or i == b - 1:
             encs = tok.encode_batch(texts, add_special_tokens=False)
             for j, e in enumerate(encs):
                 counts[pos + j] = len(e.ids)
             pos += len(texts)
             texts = []
+            nbytes = 0
     for f in fh_cache.values():
         f.close()
     return a, counts
@@ -148,17 +166,60 @@ def main():
         chunk = max(1, n // (args.procs * 4))
         bounds = [(a, min(a + chunk, n)) for a in range(0, n, chunk)]
         _W["shard_dir"] = idx_dir
+        _W["tok_path"] = args.tokenizer
         counts = np.zeros(n, dtype=np.uint32)
-        done = 0
-        with multiprocessing.Pool(args.procs, initializer=_init_count_worker,
-                                  initargs=(args.tokenizer,)) as pool:
-            for a, c in pool.imap_unordered(_count_range, bounds):
-                counts[a:a + len(c)] = c
-                done += 1
-                if done % 8 == 0 or done == len(bounds):
-                    rate = done * chunk / max(time.time() - t0, 1e-9)
-                    print(f"  counting: {done}/{len(bounds)} ranges "
-                          f"({rate:,.0f} docs/s)", flush=True)
+        partial_npz = os.path.join(idx_dir, "token_counts_partial.npz")
+        done_a: set[int] = set()
+        if os.path.exists(partial_npz):
+            pz = np.load(partial_npz)
+            if int(pz["n"]) == n and int(pz["tok_size"]) == tok_stat.st_size:
+                counts = pz["counts"]
+                done_a = set(int(x) for x in pz["done_a"])
+                print(f"  resuming count: {len(done_a)}/{len(bounds)} ranges "
+                      "already done", flush=True)
+            else:
+                os.remove(partial_npz)
+                print("  stale count checkpoint ignored (tokenizer/n changed)",
+                      flush=True)
+        remaining = [b for b in bounds if b[0] not in done_a]
+        resumed = len(done_a)
+        done = resumed
+
+        def _checkpoint() -> None:
+            tmp = partial_npz + ".tmp.npz"
+            np.savez(tmp, counts=counts,
+                     done_a=np.array(sorted(done_a), dtype=np.int64),
+                     n=n, tok_size=tok_stat.st_size)
+            os.replace(tmp, partial_npz)
+
+        # Process in waves with a FRESH executor per wave: bounded lifetime
+        # for the flaky native encoder, and a dead worker surfaces as
+        # BrokenProcessPool here instead of hanging a long-lived Pool.
+        ctx = multiprocessing.get_context("fork")
+        wave_size = args.procs * 2
+        try:
+            for w0 in range(0, len(remaining), wave_size):
+                wave = remaining[w0:w0 + wave_size]
+                with concurrent.futures.ProcessPoolExecutor(
+                        max_workers=args.procs, mp_context=ctx) as ex:
+                    futs = [ex.submit(_count_range, b) for b in wave]
+                    for fut in concurrent.futures.as_completed(futs):
+                        a, c = fut.result()
+                        counts[a:a + len(c)] = c
+                        done_a.add(a)
+                        done += 1
+                        if done % 4 == 0:
+                            _checkpoint()
+                            rate = ((done - resumed) * chunk
+                                    / max(time.time() - t0, 1e-9))
+                            print(f"  counting: {done}/{len(bounds)} ranges "
+                                  f"({rate:,.0f} docs/s)", flush=True)
+        except BrokenProcessPool as e:
+            _checkpoint()
+            print(f"FATAL: count worker died (native tokenizer crash?): {e}\n"
+                  f"  checkpointed at {done}/{len(bounds)} ranges — rerun to "
+                  "resume from the checkpoint.", flush=True)
+            sys.exit(1)
         np.savez(cache_npz, counts=counts)
         with open(cache_meta, "w") as fh:
             json.dump({"tokenizer": args.tokenizer,
@@ -166,6 +227,10 @@ def main():
                        "tok_mtime": tok_stat.st_mtime,
                        "n": n,
                        "total": int(counts.sum(dtype=np.int64))}, fh, indent=2)
+        if os.path.exists(partial_npz):
+            os.remove(partial_npz)
+        print(f"  counting complete: {len(bounds)} ranges in "
+              f"{time.time() - t0:.0f}s", flush=True)
     total_supply = int(counts.sum(dtype=np.int64))
 
     # ---- supply report ------------------------------------------------------
