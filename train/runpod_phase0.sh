@@ -74,14 +74,15 @@ deploy)
     exit 1; }
 
   STOP_AT=$(date -u -d "+${STOP_AT_HOURS} hours" +%Y-%m-%dT%H:%M:%SZ)
-  PAYLOAD=$(python3 -c "import json,sys
+  PAYLOAD=$(python3 -c "import json,sys,os
 print(json.dumps({
-  'name': sys.argv[1], 'image': sys.argv[2], 'cloud': 'COMMUNITY',
+  'name': sys.argv[1], 'image': sys.argv[2],
+  'cloud': os.environ.get('CLOUD', 'COMMUNITY'),
   'gpu': {'id': sys.argv[3], 'count': 1},
   'startSsh': True, 'startJupyter': True, 'disk': 20,
   'stopAt': sys.argv[4]}))" \
     "$POD_NAME" "$IMAGE" "$GPU_ID" "$STOP_AT")
-  echo "deploying: gpu=$GPU_ID cloud=COMMUNITY image=$IMAGE"
+  echo "deploying: gpu=$GPU_ID cloud=${CLOUD:-COMMUNITY} image=$IMAGE"
   echo "failsafe: auto-stop at $STOP_AT (${STOP_AT_HOURS}h)"
   RESP=$(auth -X POST "$API/pods" -H 'Content-Type: application/json' \
     --data "$PAYLOAD") || { echo "ERROR: deploy request failed (network?)" >&2; exit 1; }
