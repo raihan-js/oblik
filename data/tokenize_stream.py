@@ -54,30 +54,20 @@ def _init_worker(tok_path: str) -> None:
 def _tokenize_chunk(args) -> tuple[int, list[str], int]:
     """Encode [start, end) of the input file. Returns (worker, shard_files,
     tokens). Shards are named shard_{w:02d}_{k:05d}.bin so any parallel
-    ordering still sorts cleanly for PackedDataset."""
+    ordering still sorts cleanly for PackedDataset.
+
+    Streams: reads _READ_BLOCK blocks and encodes line batches as lines
+    complete, so memory stays bounded regardless of input size. (An earlier
+    version slurped the whole byte range first — OOM-killed on 2026-12-20
+    while tokenizing a 43.7GB input with a 50M-token cap; the cap only
+    stopped encoding, the slurp had already eaten the machine.)
+    """
     w, start, end, path, out_dir, max_shard, max_tokens = args
     tok = _W["tok"]
     os.makedirs(out_dir, exist_ok=True)
     shards: list[str] = []
     t0 = time.time()
 
-    with open(path, "rb") as f:
-        f.seek(start)
-        buf = bytearray()
-        remaining = end - start
-        while remaining > 0:
-            block = f.read(min(_READ_BLOCK, remaining))
-            if not block:
-                break
-            buf += block
-            remaining -= len(block)
-    # A multibyte char straddling a chunk boundary may become U+FFFD on both
-    # sides (errors="replace") — a handful of tokens out of billions.
-    text = buf.decode("utf-8", errors="replace")
-    del buf
-
-    lines = text.splitlines()
-    del text
     out_buf: list[np.ndarray] = []
     out_tokens = 0     # tokens currently buffered (reset on each roll)
     produced = 0       # tokens emitted by this worker (never reset)
@@ -114,14 +104,37 @@ def _tokenize_chunk(args) -> tuple[int, list[str], int]:
             roll()
 
     stopped = False
-    for ln in lines:
-        pending.append(ln)
-        if len(pending) >= _LINE_BATCH:
-            flush_lines(pending)
-            pending = []
-            if max_tokens and produced >= max_tokens:
-                stopped = True
+    carry = b""
+    remaining = end - start
+    with open(path, "rb") as f:
+        f.seek(start)
+        while remaining > 0:
+            block = f.read(min(_READ_BLOCK, remaining))
+            if not block:
                 break
+            remaining -= len(block)
+            block = carry + block
+            nl = block.rfind(b"\n")
+            if nl < 0:
+                carry = block              # no complete line yet; keep bytes
+                continue
+            carry = block[nl + 1:]         # trailing partial line held over
+            for ln in block[:nl].decode("utf-8", errors="replace").split("\n"):
+                pending.append(ln)
+                if len(pending) >= _LINE_BATCH:
+                    flush_lines(pending)
+                    pending = []
+                    if max_tokens and produced >= max_tokens:
+                        stopped = True
+                        break
+            if stopped:
+                break
+    if not stopped and carry:
+        # Final line of the file (or tail fragment of a parallel chunk
+        # boundary) — encode it too.
+        pending.append(carry.decode("utf-8", errors="replace"))
+        flush_lines(pending)
+        pending = []
     if not stopped:
         flush_lines(pending)
     roll(force=True)
