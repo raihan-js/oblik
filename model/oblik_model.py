@@ -17,7 +17,7 @@ Smoke test (CPU, ~10s):  python model/oblik_model.py
 
 from __future__ import annotations
 
-import math
+
 from dataclasses import dataclass, asdict, field
 from typing import Optional
 
@@ -146,11 +146,19 @@ class CausalSelfAttention(nn.Module):
         k = k.repeat_interleave(rep, dim=1)
         v = v.repeat_interleave(rep, dim=1)
 
-        att = (q @ k.transpose(-2, -1)) / math.sqrt(self.head_dim)
-        mask = torch.full((T, T), float("-inf"), device=x.device, dtype=x.dtype).triu(1)
-        att = att + mask
-        att = att.softmax(-1)
-        out = (att @ v).transpose(1, 2).contiguous().view(B, T, self.n_heads * self.head_dim)
+        # SDPA fused causal attention: never materializes the T x T matrix.
+        # (Eager att+mask+softmax OOM'd a 24GB 4090 at seq 4096 on 2026-12-20:
+        # ~0.5GB per layer in bf16, retained across 16 layers for backward.)
+        T_k = k.shape[2]
+        if T_k == T:
+            out = F.scaled_dot_product_attention(q, k, v, is_causal=True, dropout_p=0.0)
+        else:
+            # generation with kv_cache: q sits at [T_k-T, T_k), attends causally
+            pos_q = torch.arange(T_k - T, T_k, device=q.device)
+            pos_k = torch.arange(T_k, device=q.device)
+            out = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=(pos_k[None, :] <= pos_q[:, None]), dropout_p=0.0)
+        out = out.transpose(1, 2).contiguous().view(B, T, self.n_heads * self.head_dim)
         return self.wo(out), kv_cache
 
 

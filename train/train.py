@@ -25,6 +25,7 @@ import os
 import sys
 import time
 
+import numpy as np
 import torch
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
@@ -55,7 +56,7 @@ class PackedDataset(Dataset):
             raise FileNotFoundError(f"no .bin token shards in {data_dir} — run the tokenize step first")
         self.shards = []
         for f in self.files:
-            self.shards.append(torch.fromfile(f, dtype=torch.uint32))
+            self.shards.append(torch.from_numpy(np.fromfile(f, dtype=np.uint32)))
         # Total packed sequences (floor division per shard; drop the tail of each)
         self.index = []  # (shard_i, start)
         for i, s in enumerate(self.shards):
@@ -164,7 +165,12 @@ def main():
     peak_lr = t["peak_lr"]
     warmup = t.get("warmup_steps", 1000)
 
+    device = torch.device(f"cuda:{rank}" if torch.cuda.is_available() else "cpu")
     model = OblikForCausalLM(model_cfg)
+    # bf16 params: fp32 params+grads+AdamW states cost ~13GB before any
+    # activation — OOM'd a 24GB 4090 on 2026-12-20. bf16 params cut the
+    # static footprint to ~8.6GB; autocast then keeps compute bf16.
+    model.to(device=device, dtype=torch.bfloat16)
     if ddp:
         model = DDP(model, device_ids=[rank])
     raw_model = model.module if ddp else model
