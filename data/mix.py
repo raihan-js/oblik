@@ -193,33 +193,83 @@ def main():
             os.replace(tmp, partial_npz)
 
         # Process in waves with a FRESH executor per wave: bounded lifetime
-        # for the flaky native encoder, and a dead worker surfaces as
-        # BrokenProcessPool here instead of hanging a long-lived Pool.
+        # for the flaky native encoder. A dead worker surfaces as
+        # BrokenProcessPool; the wave's in-flight ranges are then BISECTED
+        # and retried in fresh pools — a deterministically-crashing doc
+        # would otherwise loop forever on restart. Bisection bottoms out at
+        # single docs, which are skipped with an estimated count (loudly,
+        # with a mass-skip abort) instead of killing the run.
         ctx = multiprocessing.get_context("fork")
         wave_size = args.procs * 2
-        try:
-            for w0 in range(0, len(remaining), wave_size):
-                wave = remaining[w0:w0 + wave_size]
-                with concurrent.futures.ProcessPoolExecutor(
-                        max_workers=args.procs, mp_context=ctx) as ex:
-                    futs = [ex.submit(_count_range, b) for b in wave]
-                    for fut in concurrent.futures.as_completed(futs):
-                        a, c = fut.result()
-                        counts[a:a + len(c)] = c
-                        done_a.add(a)
-                        done += 1
-                        if done % 4 == 0:
-                            _checkpoint()
-                            rate = ((done - resumed) * chunk
-                                    / max(time.time() - t0, 1e-9))
-                            print(f"  counting: {done}/{len(bounds)} ranges "
-                                  f"({rate:,.0f} docs/s)", flush=True)
-        except BrokenProcessPool as e:
-            _checkpoint()
-            print(f"FATAL: count worker died (native tokenizer crash?): {e}\n"
-                  f"  checkpointed at {done}/{len(bounds)} ranges — rerun to "
-                  "resume from the checkpoint.", flush=True)
-            sys.exit(1)
+        skipped_docs = 0
+        SKIP_ABORT = 1000  # mass skips = systemic fault, not bad docs
+        last_ckpt = [time.time()]
+
+        def _maybe_ckpt(force: bool = False) -> None:
+            now = time.time()
+            if force or now - last_ckpt[0] >= 90:
+                _checkpoint()
+                last_ckpt[0] = now
+
+        def _run_units(units, sub_buf) -> None:
+            """One fresh pool over (a,b) units; folds each result into
+            counts + sub_buf as it lands. May raise BrokenProcessPool."""
+            with concurrent.futures.ProcessPoolExecutor(
+                    max_workers=args.procs, mp_context=ctx) as ex:
+                futs = {ex.submit(_count_range, u): u for u in units}
+                for fut in concurrent.futures.as_completed(futs):
+                    u = futs[fut]
+                    a, c = fut.result()
+                    sub_buf[u] = c
+                    counts[a:a + len(c)] = c
+                    _maybe_ckpt()  # partial-parent counts are safe: resume
+                    # recounts any range not yet in done_a
+
+        for w0 in range(0, len(remaining), wave_size):
+            wave = remaining[w0:w0 + wave_size]
+            units = list(wave)
+            sub_buf: dict[tuple[int, int], np.ndarray] = {}
+            while units:
+                try:
+                    _run_units(units, sub_buf)
+                    units = []
+                except BrokenProcessPool:
+                    retry = []
+                    for u in units:
+                        if u in sub_buf:
+                            continue  # landed before the crash
+                        a, b = u
+                        if b - a > 1:
+                            mid = (a + b) // 2
+                            retry.extend(((a, mid), (mid, b)))
+                        else:
+                            skipped_docs += 1
+                            try:
+                                est = int(len(doc_text(a).encode("utf-8")) * 0.23)
+                            except Exception:
+                                est = 0
+                            counts[a:b] = est
+                            print(f"  SKIP doc {a}: encoder crash, "
+                                  f"estimated {est} tokens", flush=True)
+                    if skipped_docs > SKIP_ABORT:
+                        _checkpoint()
+                        print(f"FATAL: {skipped_docs} docs skipped — systemic "
+                              "encoder fault, not bad docs; aborting.",
+                              flush=True)
+                        sys.exit(1)
+                    units = retry
+                    print(f"  worker died mid-wave; bisected into "
+                          f"{len(retry)} sub-ranges", flush=True)
+            for a0, _b in wave:
+                done_a.add(a0)
+            done += len(wave)
+            _maybe_ckpt(force=True)
+            rate = ((done - resumed) * chunk / max(time.time() - t0, 1e-9))
+            print(f"  counting: {done}/{len(bounds)} ranges "
+                  f"({rate:,.0f} docs/s)", flush=True)
+        if skipped_docs:
+            print(f"WARNING: {skipped_docs} doc(s) skipped (encoder crashes); "
+                  "their counts are estimates", flush=True)
         np.savez(cache_npz, counts=counts)
         with open(cache_meta, "w") as fh:
             json.dump({"tokenizer": args.tokenizer,
