@@ -10,16 +10,27 @@ RunPod balance: **$6.8819 [API-verified 2026-12-20]** — this is the whole
 budget; the original ~$50 spec cap is moot. No existing pods
 **[API-verified]**.
 
-| Phase | What | Instance | $/hr | Est. cost |
+| Phase | What | Instance | $/hr | Cost |
 |---|---|---|---|---|
-| 0 | smoke: 190 steps / ~50M tokens | RTX 4090 24GB, High | $0.34 | $0.20–0.60 |
-| 1 | main run, 6B tokens (~10–14 hrs at measured speed) | H100 80GB SXM, High | $2.69 | $27–38 |
+| 0 | smoke: 190 steps / ~50M tokens | RTX 4090 24GB SECURE | $0.89 | ~$1.2–1.8 (measured below) |
+| 1 | main run, speed measured in Phase 0 | see Phase 1 options | — | see below |
 | reserve | one debug/redo iteration | — | — | $0 (there is none) |
 
-**$6.88 cannot finish Phase 1.** Options after Phase 0 passes:
-(a) buy ~2 hrs of H100 SXM ≈ 1–1.5B tokens (partial run, checkpointed), or
-(b) bank the credit and train later. User decision — surface both numbers
-with the measured tokens/sec before spending anything.
+**Phase 0 RESULT [measured 2026-12-20, pod ej3cqy2eifldwy]:** RTX 4090,
+bf16, seq 4096, grad_accum 64 → **~16.2K tokens/s** (~58M tokens/hr,
+~1.4B tokens/day), loss fell 60.3 → 45.9 over 30 steps, expert util
+balanced (no collapse), grads finite. The old 15–25K tok/s estimate was
+right. Community 4090 was out of stock at Phase 0 time; secure $0.89/hr
+was used instead.
+
+**$6.88 cannot finish Phase 1 at 4090 speed** (6B tokens ≈ 103 hrs ≈ $35
+community / $92 secure). Real options after Phase 0 — user decides:
+(a) **partial run ~0.85B tokens** on community 4090 ($0.34/hr, ~15 hrs,
+~$5.1) if community stock returns — checkpointed, valid 3060-targeted
+artifact at ~1/7 of the planned data;
+(b) **bank the credit** and train later with a bigger budget;
+(c) H100 SXM is strictly worse here: even at ~4x 4090 speed, 6B tokens
+≈ $70+. Not viable.
 
 If Phase 1 is interrupted mid-run at <25% done, kill it and decide again;
 a partial 1.5B-token model is still a valid artifact for the 3060 target.
@@ -34,36 +45,34 @@ a partial 1.5B-token model is still a valid artifact for the 3060 target.
 | RTX A6000 48GB | $0.33 | — | 48GB, slower than 4090 |
 | H100 PCIe / NVL / A100-40GB | no price | none | **H100 PCIe is unavailable** — the old $1.99 assumption in this file was wrong |
 
-## Phase 0 — smoke (4090, ~$0.20–0.60)
+## Phase 0 — smoke (DONE 2026-12-20)
 
-Prereqs built locally first (never on the pod):
-- `data/tokens/phase0/` — uint32 `.bin` shards from `data/tokenize_stream.py`
-  (~50M tokens, ~200MB).
-- `tokenizer/oblik-tokenizer/tokenizer.json`.
+What actually happened (lessons for Phase 1):
+- Community 4090 **and** A6000 were out of stock → deployed **SECURE**
+  4090 @ $0.89/hr (`CLOUD=SECURE ./train/runpod_phase0.sh deploy`).
+- **SSH/rsync/scp are unusable for bulk transfer**: the pod's SSH proxy
+  requires a PTY, which corrupts binary streams and throttles stdin to
+  ~55KB/s. Jupyter proxy URLs 404'd. What worked: **`POST /v2/pods/{id}/exec`**
+  — base64 payload through argv via the `$@` trick (`sh -c 'printf "%s"
+  "$@" >> f' sh ARG...`, ≤4096 chars per argv element, ~1MB/call, ~0.28MB/s).
+  105MB payload landed in 6.2 min with per-call size verification.
+- Three latent bugs surfaced and were fixed (commit `5a60f26`):
+  `torch.fromfile` doesn't exist (use `np.fromfile`); model never moved
+  to CUDA; fp32 params OOM'd 24GB (bf16 params + SDPA attention +
+  `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`).
+- Param smoke on pod: 1081.4M total / 416.6M active ✓, loss finite,
+  backward + generate OK.
+- Training: 190 steps = 49.8M tokens = one epoch of the phase-0 slice.
+  **Gate: PASSED** (loss falling, experts balanced, ~16.2K tok/s).
 
-1. Community cloud → RTX 4090 (24GB), PyTorch 2.x template, High
-   ($0.34/hr). Launch via API script `train/runpod_phase0.sh` (saves
-   pod id; never print the API key).
-2. Copy in the repo + `data/tokens/phase0/` + tokenizer (rsync/scp; ~250MB).
-3. ```bash
-   pip install pyyaml tokenizers
-   python model/oblik_model.py            # param count + smoke test
-   python train/train.py --config train/configs/phase0.yaml
-   ```
-4. Watch `out/phase0/log.jsonl`: loss must fall smoothly; `expert_util` must
-   not collapse to 1–2 experts (all 8 routed experts should get meaningful
-   fraction). **Record `tokens_per_s` — this number decides the Phase 1
-   cost estimate.** Gate: Phase 1 does not start until this passes.
-5. Terminate the pod. Do not leave it idle.
+## Phase 1 — main run (see budget table for the real options)
 
-## Phase 1 — main run (H100 SXM, $2.69/hr)
-
-1. Community cloud → H100 80GB HBM3 (SXM), High stock, PyTorch template.
-   (H100 PCIe does not exist in community cloud — verified.)
-2. **Network volume** (cheap, persistent): mount at `/workspace`, put
+If a community 4090 becomes available ($0.34/hr, same hardware as Phase 0
+→ same ~16.2K tok/s):
+1. **Network volume** (cheap, persistent): mount at `/workspace`, put
    `data/tokens/` and `out/phase1/` there so an interruption doesn't lose
    data or checkpoints.
-3. Tokenize locally (never on the pod — CPU-bound, do it here):
+2. Tokenize locally (never on the pod — CPU-bound, do it here):
    ```bash
    python3 data/tokenize_stream.py \
      --in data/mixed/train.txt \
@@ -73,21 +82,26 @@ Prereqs built locally first (never on the pod):
    (`train.py --tokenize-only` loads the whole file into one list of ints —
    fine for 50M, impossible for 6B; `tokenize_stream.py` is the streaming
    replacement.)
-4. Launch (nohup so an SSH drop doesn't kill it):
+3. Push code+tokens via the exec API (`$@` trick, ~0.28MB/s — the full
+   6B-token corpus is ~24GB of uint32 shards, i.e. ~24 hrs of pushing;
+   a network volume or a pre-staged volume avoids this entirely).
+   Launch detached:
    ```bash
-   nohup python train/train.py --config train/configs/phase1.yaml \
+   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+   setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
      > out/phase1/run.log 2>&1 &
-   tail -f out/phase1/run.log
    ```
-5. Monitor: `tokens_per_s` — the 15–25K/hr figure previously written here
-   was **never measured**; Phase 0's number replaces it. If much lower than
-   expected, check `num_workers` and shard locality before blaming the model.
-6. Checkpoints: every 1000 steps, last 5 + `ckpt-last.pt` kept automatically.
+4. Monitor: `tokens_per_s` — Phase 0 measured **~16.2K tok/s** on a 4090;
+   expect the same. If much lower, check `num_workers` and shard locality
+   before blaming the model.
+5. Checkpoints: every 1000 steps, last 5 + `ckpt-last.pt` kept automatically.
 
 ### Spot / interruption handling
 
-- High stock = non-interruptible; the $ premium vs Interruptible is already
-  priced in ($2.69). For a 10–14 hr run, non-interruptible is correct.
+- High stock = non-interruptible; Interruptible pods can be reclaimed with
+  short notice. For a multi-hour run, non-interruptible is correct — but
+  re-check the price delta at deploy time (Phase 0 numbers are in the
+  budget table above).
 - On any interruption: restart pod, re-mount volume, then
   ```bash
   python train/train.py --config train/configs/phase1.yaml \
