@@ -65,48 +65,89 @@ What actually happened (lessons for Phase 1):
 - Training: 190 steps = 49.8M tokens = one epoch of the phase-0 slice.
   **Gate: PASSED** (loss falling, experts balanced, ~16.2K tok/s).
 
-## Phase 1 — main run (see budget table for the real options)
+## Phase 1 — main run (a1 plan, approved 2026-12-21)
 
-If a community 4090 becomes available ($0.34/hr, same hardware as Phase 0
-→ same ~16.2K tok/s):
-1. **Network volume** (cheap, persistent): mount at `/workspace`, put
-   `data/tokens/` and `out/phase1/` there so an interruption doesn't lose
-   data or checkpoints.
-2. Tokenize locally (never on the pod — CPU-bound, do it here):
-   ```bash
-   python3 data/tokenize_stream.py \
-     --in data/mixed/train.txt \
-     --tokenizer tokenizer/oblik-tokenizer/tokenizer.json \
-     --out data/tokens/train --procs 12
-   ```
-   (`train.py --tokenize-only` loads the whole file into one list of ints —
-   fine for 50M, impossible for 6B; `tokenize_stream.py` is the streaming
-   replacement.)
-3. Push code+tokens via the exec API (`$@` trick, ~0.28MB/s — the full
-   6B-token corpus is ~24GB of uint32 shards, i.e. ~24 hrs of pushing;
-   a network volume or a pre-staged volume avoids this entirely).
-   Launch detached:
-   ```bash
-   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-   setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
-     > out/phase1/run.log 2>&1 &
-   ```
-4. Monitor: `tokens_per_s` — Phase 0 measured **~16.2K tok/s** on a 4090;
-   expect the same. If much lower, check `num_workers` and shard locality
-   before blaming the model.
-5. Checkpoints: every 1000 steps, last 5 + `ckpt-last.pt` kept automatically.
+**Scope**: partial run — first ~0.75B tokens of `data/mixed/train.txt` on 1x
+RTX 4090 **COMMUNITY** (in stock, re-probed 2026-12-21; ~$0.34/hr class).
+~13h at the measured 16.1K tok/s. The cosine schedule is absolute, so the
+run can stop early and resume later with more credit (`--resume ckpt-last.pt`)
+— no config change needed for a continuation session.
+
+Budget check (before deploy): balance must cover transfer (~$0.25) + ~13h
+GPU (~$4.5) + eval/buffer (~$1). `runpod_phase1.sh deploy` gates at $1.50.
+
+### 1. Tokenize locally (never on the pod)
+
+```bash
+# NOTE: system python3 has NO tokenizers module — use the data venv.
+# --max-tokens requires --procs=1 (script rejects procs>1 + cap).
+# Measured: ~355K tok/s single-proc -> 750M tokens ~ 38 min.
+export TOKENIZERS_PARALLELISM=false
+~/.venvs/oblik-data/bin/python data/tokenize_stream.py \
+  --in data/mixed/train.txt \
+  --tokenizer tokenizer/oblik-tokenizer/tokenizer.json \
+  --out data/tokens/train --procs 1 --max-tokens 750000000 \
+  --max-shard-tokens 50000000          # small shards = progress signal
+# then val.txt -> data/tokens/val (10M tokens, ~1 min)
+```
+
+### 2. Deploy + push (exec API, no SSH, no filejump creds on the pod)
+
+```bash
+train/runpod_phase1.sh deploy        # COMMUNITY 4090, disk=50G, 16h failsafe
+train/runpod_phase1.sh status        # poll until RUNNING (~2-5 min)
+python3 train/runpod_push.py setup --pod <id>   # pip install pyyaml zstandard
+python3 train/runpod_push.py push --pod <id> --parallel 4 \
+  --paths model/oblik_model.py train/train.py train/configs/phase1.yaml \
+    train/pod_tools/decode_stream.py tokenizer/oblik-tokenizer/tokenizer.json \
+    data/tokens/train data/tokens/val
+```
+
+Transfer facts: files travel zstd'd (66% off uint32 token shards) + base64,
+appended via `printf "%s" "$@"` argv batches (200x4000 chars/call, verified
+per call, sha256-checked pod-side by `decode_stream.py`). ~0.28MB/s per
+stream, overhead-bound → 4 parallel streams ≈ 1.1MB/s → ~1.4GB (750M-token
+slice + code) ≈ 20-25 min. Resume-safe: re-run `push` after any wifi drop;
+state lives in `~/.config/opencode/oblik-runpod/push_state.json`.
+**First push after deploy: verify the parallel rate holds** (look at the
+MB/s lines); if RunPod throttles to ~0.3MB/s aggregate, drop `--parallel 2`
+and accept ~50 min, or re-plan.
+
+### 3. Launch detached
+
+```bash
+python3 train/runpod_push.py ... # (already done) — then via exec API:
+sh -c 'cd /workspace && mkdir -p out/phase1 && \
+  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+  setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
+  > out/phase1/run.log 2>&1 &'
+```
+
+### 4. Monitor
+
+- `tokens_per_s` in `out/phase1/log.jsonl` — expect ~16.1K tok/s (Phase 0).
+  If much lower, check `num_workers`/shard locality before blaming the model.
+- Progress: steps x 262,144 = tokens. 0.75B tokens ≈ 2,861 steps ≈ 12.9h.
+- ETA guard: the 16h `stopAt` failsafe auto-stops the pod. If training ETA
+  approaches ~15h wall, terminate manually and resume later (ckpt window is
+  ~54 min, ckpt_every=200).
+- Checkpoints: `ckpt-*.pt` every 200 steps, keep 3 + `ckpt-best.pt`;
+  `ckpt-last.pt` is a symlink (the old double-copy filled the 20GB disk in
+  Phase 0 — hence disk=50G here).
 
 ### Spot / interruption handling
 
-- High stock = non-interruptible; Interruptible pods can be reclaimed with
-  short notice. For a multi-hour run, non-interruptible is correct — but
-  re-check the price delta at deploy time (Phase 0 numbers are in the
-  budget table above).
-- On any interruption: restart pod, re-mount volume, then
+- Community 4090 stock is not reserved — if the pod dies mid-run, re-deploy
+  and resume: push is idempotent (skips verified files), training resumes
+  from `ckpt-last.pt` (≤54 min of steps lost).
+- Resume command on the pod:
   ```bash
-  python train/train.py --config train/configs/phase1.yaml \
-    --resume /workspace/out/phase1/ckpt-last.pt
+  sh -c 'cd /workspace && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+    setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
+    --resume out/phase1/ckpt-last.pt > out/phase1/run.log 2>&1 &'
   ```
+- ALWAYS `train/runpod_phase1.sh stop` when done — confirm with `status`
+  that no pods exist and the balance stops dropping.
 
 ### Budget check-in commands
 
