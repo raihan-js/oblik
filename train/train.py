@@ -242,6 +242,33 @@ def main():
             data_iter = iter(dl)
             return next(data_iter)
 
+    keep = t.get("ckpt_keep", 5)
+
+    def save_checkpoint(step: int):
+        nonlocal best_val
+        # Numbered ckpt + ckpt-last as a RELATIVE symlink (a second full copy
+        # would waste 6.5GB per save — that disk-full crash on the 2026-12-20
+        # 4090 pod) + prune old numbered ckpts.
+        ck = {"model": raw_model.state_dict(), "opt": opt.state_dict(), "step": step,
+              "cfg": cfg_dict}
+        name = f"ckpt-{step:07d}.pt"
+        torch.save(ck, os.path.join(out_dir, name))
+        last = os.path.join(out_dir, "ckpt-last.pt")
+        if os.path.islink(last) or os.path.exists(last):
+            os.remove(last)
+        os.symlink(name, last)
+        if evaluate is not None:
+            v = evaluate()
+            print(f"[val] step {step}: val_loss={v:.4f} (best {min(best_val, v):.4f})")
+            if v < best_val:
+                best_val = v
+                torch.save(ck, os.path.join(out_dir, "ckpt-best.pt"))
+        cks = sorted(f for f in os.listdir(out_dir)
+                     if f.startswith("ckpt-") and f not in ("ckpt-last.pt", "ckpt-best.pt"))
+        for old in cks[:-keep]:
+            os.remove(os.path.join(out_dir, old))
+        print(f"[ckpt] saved step {step}")
+
     while step < total_steps:
         opt_lr = lr_at(step, total_steps, peak_lr, warmup)
         for g in opt.param_groups:
@@ -291,26 +318,16 @@ def main():
             aux_acc = 0.0
             tokens_since_log = 0
 
-        # Checkpointing: keep last 5 numbered + ckpt-last + best-val
+        # Checkpointing on ckpt_every boundaries (rank 0 only)
         if step % t.get("ckpt_every", 1000) == 0 and rank == 0:
-            ck = {"model": raw_model.state_dict(), "opt": opt.state_dict(), "step": step,
-                  "cfg": cfg_dict}
-            torch.save(ck, os.path.join(out_dir, f"ckpt-{step:07d}.pt"))
-            last = os.path.join(out_dir, "ckpt-last.pt")
-            torch.save(ck, last)
-            if evaluate is not None:
-                v = evaluate()
-                print(f"[val] step {step}: val_loss={v:.4f} (best {min(best_val, v):.4f})")
-                if v < best_val:
-                    best_val = v
-                    torch.save(ck, os.path.join(out_dir, "ckpt-best.pt"))
-            # prune: keep last 5 numbered
-            cks = sorted(f for f in os.listdir(out_dir) if f.startswith("ckpt-") and f != "ckpt-last.pt" and f != "ckpt-best.pt")
-            for old in cks[:-5]:
-                os.remove(os.path.join(out_dir, old))
-            print(f"[ckpt] saved step {step}")
+            save_checkpoint(step)
 
     if rank == 0:
+        # Final save: a run ending mid-window (e.g. total_steps=2861 with
+        # ckpt_every=1000) must not lose its tail between the last boundary
+        # and the end.
+        if total_steps % t.get("ckpt_every", 1000) != 0:
+            save_checkpoint(total_steps)
         print("training complete")
     if ddp:
         dist.destroy_process_group()

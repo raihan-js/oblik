@@ -1,5 +1,14 @@
-# Oblik Phase 1 — main run (spec §6): 6B tokens on 1x H100 PCIe (~$1.99/hr).
-# Est. ~22.9K steps, ~12-16 hrs. Stop early at 5B tokens if budget runs hot.
+# Oblik Phase 1 — main run. Target: full 6B tokens (spec §6), but the first
+# session is a budget-bounded PARTIAL run (~0.75B tokens on 1x RTX 4090 @
+# $0.89/hr secure, ~13h). The cosine schedule is absolute (lr_at() keys off
+# total_steps), so stopping early and resuming later with more credit needs no
+# config change — just keep total_steps at the full-run value and pass
+# --resume ckpt-last.pt when the next session starts.
+#
+# DISK BUDGET (the phase-0 crash was a full 20GB container disk):
+#   full ckpt = bf16 params + bf16 AdamW state = 6 bytes/param ≈ 6.49GB.
+#   ckpt_keep=3 numbered + ckpt-best ≈ 26GB; ckpt-last is a symlink (free).
+#   => deploy with disk >= 50GB (data ~4GB + ckpts ~26GB + headroom).
 
 model:
   vocab_size: 65536
@@ -19,18 +28,22 @@ model:
   tie_embeddings: false
 
 seq_len: 4096
-data_dir: data/tokens/train    # full 6B-token shards (re-tokenize after gate)
+data_dir: data/tokens/train    # 0.75B-token partial slice first; full 6B when resuming
 
 train:
   out_dir: out/phase1
-  val_dir: data/tokens/val     # held-out shards; evaluated at each checkpoint
-  total_steps: 22900           # 6B / 262144 ≈ 22.9K
+  val_dir: data/tokens/val     # held-out 10M tokens; evaluated at each ckpt (best-val kept)
+  total_steps: 22900           # full-run target: 6B / 262144 ≈ 22.9K. Stop early = fine.
   grad_accum: 64               # 4096 * 64 = 262144 tokens/step
   peak_lr: 3.0e-4
-  warmup_steps: 1000
+  warmup_steps: 200            # short: a partial session may end at ~2.9K steps,
+                               # and warmup must not eat a third of it. Absolute
+                               # schedule => resumed runs never re-warm.
   betas: [0.9, 0.95]
   weight_decay: 0.1
   grad_clip: 1.0
-  ckpt_every: 1000             # keep last 5 + best-val (handled in train.py)
+  ckpt_every: 200              # 52.4M tokens ≈ 54min at 16.1K tok/s — bounded
+                               # loss window if a community pod dies unattended
+  ckpt_keep: 3                 # see DISK BUDGET above
   log_every: 10
   num_workers: 8
