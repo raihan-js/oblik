@@ -79,17 +79,23 @@ GPU (~$4.5) + eval/buffer (~$1). `runpod_phase1.sh deploy` gates at $1.50.
 ### 1. Tokenize locally (never on the pod)
 
 ```bash
-# NOTE: system python3 has NO tokenizers module — use the data venv.
-# --max-tokens requires --procs=1 (script rejects procs>1 + cap).
-# Measured: ~355K tok/s single-proc -> 750M tokens ~ 38 min.
+# System python3 has NO tokenizers module — use the data venv.
+# --max-tokens requires --procs=1; procs=1 runs IN-PROCESS (no pool: a
+# crashed pool worker deadlocks the parent — happened 2026-12-21, GPF).
+# --resume checkpoints every shard roll; the machine is reboot-prone
+# (5 reboots on 2026-12-21), so always pass it.
 export TOKENIZERS_PARALLELISM=false
 ~/.venvs/oblik-data/bin/python data/tokenize_stream.py \
   --in data/mixed/train.txt \
   --tokenizer tokenizer/oblik-tokenizer/tokenizer.json \
   --out data/tokens/train --procs 1 --max-tokens 750000000 \
-  --max-shard-tokens 50000000          # small shards = progress signal
-# then val.txt -> data/tokens/val (10M tokens, ~1 min)
+  --max-shard-tokens 50000000 --resume   # small shards = progress signal
+# then val.txt -> data/tokens/val (10M tokens, ~1 min), same flags minus --max-tokens
 ```
+
+Measured ~355K tok/s single-proc → 750M tokens ≈ 36 min. If the process
+dies, just re-run with `--resume` (loses ≤50M tokens of work); verified
+byte-identical output after kill -9 + resume.
 
 ### 2. Deploy + push (exec API, no SSH, no filejump creds on the pod)
 
