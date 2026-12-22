@@ -22,7 +22,10 @@ POD_ID_FILE="$STATE_DIR/pod_id"
 IMAGE="${IMAGE:-runpod/pytorch:3.1.0-cu1290-torch291-ubuntu2404}"
 GPU_ID="${GPU_ID:-NVIDIA GeForce RTX 4090}"
 POD_NAME="oblik-phase1"
-STOP_AT_HOURS="${STOP_AT_HOURS:-16}"  # runaway-pod failsafe: auto-stop after
+STOP_AT_HOURS="${STOP_AT_HOURS:-16}"  # runaway-pod failsafe: auto-stop after.
+# If a monitored run legitimately needs longer, extend WITHOUT redeploying:
+#   PATCH /v2/pods/<id> {"stopAt":"<new UTC iso>"}  (verified 2026-12-21).
+# Keep the initial failsafe conservative; extend only while watching progress.
 
 [ -r "$KEY_FILE" ] || { echo "ERROR: missing API key at $KEY_FILE" >&2; exit 1; }
 mkdir -p "$STATE_DIR"
@@ -80,12 +83,17 @@ print(json.dumps({
   fi
   echo "$PID" > "$POD_ID_FILE"
   echo "pod id: $PID (saved to $POD_ID_FILE)"
-  echo "NEXT: poll 'runpod_phase1.sh status' until RUNNING, then:"
+  echo "NEXT: poll 'runpod_phase1.sh status' until RUNNING, then (code via exec"
+  echo "  push; the ~3GB token data comes from FileJump share links, NOT exec):"
   echo "  python3 train/runpod_push.py setup --pod $PID"
   echo "  python3 train/runpod_push.py push --pod $PID --parallel 4 \\"
   echo "    --paths model/oblik_model.py train/train.py train/configs/phase1.yaml \\"
-  echo "    train/pod_tools/decode_stream.py tokenizer/oblik-tokenizer/tokenizer.json \\"
-  echo "    data/tokens/train data/tokens/val"
+  echo "    train/pod_tools/decode_stream.py train/pod_tools/fj_pull.py"
+  echo "  python3 train/runpod_push.py push-secret --pod $PID \\"
+  echo "    --file ~/.config/opencode/oblik-runpod/fj_download_manifest.json \\"
+  echo "    --remote fj_download_manifest.json"
+  echo "  # then ON THE POD (datacenter speed, sha256-verified):"
+  echo "  #   python3 /workspace/train/pod_tools/fj_pull.py"
   ;;
 
 status)
