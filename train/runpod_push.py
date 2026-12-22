@@ -22,6 +22,10 @@ Usage:
   runpod_push.py push-secret --pod <id> --file <local> --remote <rel-path>
       # Push a file from OUTSIDE the repo (e.g. the FileJump share-URL
       # manifest with bearer tokens) to /workspace/<rel-path>. Never commit.
+  runpod_push.py exec --pod <id> --cmd '<shell command>'
+      # Run one shell command on the pod. RunPod caps timeoutSeconds at 25,
+      # so long jobs must detach pod-side (setsid nohup ... &) and be polled
+      # with follow-up exec calls.
 
 State (resume across wifi drops/reboots): ~/.config/opencode/oblik-runpod/
 push_state.json — per file: sha256, confirmed batch count. Batches are
@@ -358,14 +362,38 @@ def cmd_push_secret(pod_id: str, local: str, remote_rel: str) -> None:
     push_one(pod_id, local, state, cache, remote_rel=remote_rel)
 
 
+def cmd_exec(pod_id: str, command: str, timeout: int) -> None:
+    """Run one shell command on the pod via the exec API and stream its output.
+    RunPod caps timeoutSeconds at 25 — long jobs must detach pod-side
+    (setsid nohup ... &) and be polled with follow-up exec calls."""
+    if not command or not command.strip():
+        sys.exit("ERROR: exec needs --cmd, e.g.: exec --pod ID --cmd 'ls -la'")
+    res = exec_call(pod_id, ["sh", "-c", command], timeout=min(timeout, 25))
+    out = res.get("stdout", "")
+    err = res.get("stderr", "")
+    if out:
+        print(out, end="" if out.endswith("\n") else "\n")
+    if err:
+        print(err, end="" if err.endswith("\n") else "\n", file=sys.stderr)
+    if res.get("timedOut"):
+        sys.exit("ERROR: command hit the 25s exec cap (detach long jobs)")
+    ec = res.get("exitCode")
+    if ec not in (0, None):
+        sys.exit(f"ERROR: remote exit code {ec}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["setup", "push", "push-secret"])
+    ap.add_argument("cmd", choices=["setup", "push", "push-secret", "exec"])
     ap.add_argument("--pod", required=True)
     ap.add_argument("--paths", nargs="*", default=[])
     ap.add_argument("--parallel", type=int, default=4)
     ap.add_argument("--file", help="push-secret: local file to push")
     ap.add_argument("--remote", help="push-secret: path under /workspace")
+    ap.add_argument("--timeout", type=int, default=25,
+                    help="exec: timeoutSeconds (RunPod caps at 25)")
+    ap.add_argument("--cmd", dest="exec_cmd",
+                    help="exec: shell command string to run on the pod")
     args = ap.parse_args()
     if args.cmd == "setup":
         cmd_setup(args.pod)
@@ -373,6 +401,8 @@ def main() -> None:
         if not args.file or not args.remote:
             sys.exit("ERROR: push-secret needs --file and --remote")
         cmd_push_secret(args.pod, args.file, args.remote.lstrip("/"))
+    elif args.cmd == "exec":
+        cmd_exec(args.pod, args.exec_cmd or "", args.timeout)
     else:
         if not args.paths:
             sys.exit("ERROR: push needs --paths")

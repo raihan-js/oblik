@@ -6,9 +6,11 @@
 
 ## Budget discipline (hard stop)
 
-RunPod balance: **$6.8819 [API-verified 2026-12-20]** — this is the whole
-budget; the original ~$50 spec cap is moot. No existing pods
-**[API-verified]**.
+RunPod balance: **$0.86 [API-verified 2026-12-22]**. History: $6.88 on
+2026-12-20 → Phase 0 (~$1.2) → a terminated-late pod burned **$3.80 idle**
+(~11h) on 2026-12-21/22 before `DELETE /v2/pods/{id}` stopped the bleeding.
+Lesson: terminate pods the moment training is done; the 16h `stopAt` failsafe
+is the backstop, not the plan. No pods running **[API-verified 2026-12-22]**.
 
 | Phase | What | Instance | $/hr | Cost |
 |---|---|---|---|---|
@@ -73,8 +75,10 @@ RTX 4090 **COMMUNITY** (in stock, re-probed 2026-12-21; ~$0.34/hr class).
 run can stop early and resume later with more credit (`--resume ckpt-last.pt`)
 — no config change needed for a continuation session.
 
-Budget check (before deploy): balance must cover transfer (~$0.25) + ~13h
-GPU (~$4.5) + eval/buffer (~$1). `runpod_phase1.sh deploy` gates at $1.50.
+Budget check (before deploy): data transfer is now FREE (home → FileJump →
+pod share links, no pod time used). Balance must cover ~13h GPU (~$4.40 at
+$0.34/hr community) + eval/buffer (~$0.60). `runpod_phase1.sh deploy` gates
+at $1.50. Top up only on signal — see the plan in the session notes.
 
 ### 1. Tokenize locally (never on the pod)
 
@@ -97,36 +101,62 @@ Measured ~355K tok/s single-proc → 750M tokens ≈ 36 min. If the process
 dies, just re-run with `--resume` (loses ≤50M tokens of work); verified
 byte-identical output after kill -9 + resume.
 
-### 2. Deploy + push (exec API, no SSH, no filejump creds on the pod)
+### 2. Deploy + transfer (code via exec API; DATA via FileJump share links)
+
+The ~3GB of token shards do **not** go through the exec API (measured floor
+~0.15MB/s, overhead-bound). They are uploaded once from home to FileJump via
+its API (folder-scoped, so share links can be minted) and then pulled on the
+pod from **credential-free public share links** at datacenter speed. The
+FileJump API token stays on the home machine — **no creds on the pod**.
+
+Local prep (already done, resumable script `~/.config/opencode/scripts/`):
+- `fj_upload_tokens.py` — uploads `data/tokens/train/*.bin` → folder
+  `/oblik/tokens/train`, `data/tokens/val/*.bin` → `/oblik/tokens/val`, and
+  `tokenizer.json` → `/oblik/tokens`; records file ids + sha256 in
+  `~/.config/opencode/oblik-runpod/fj_manifest.json`.
+- `fj_mint_shares.py` — mints short-lived, download-capped share links for
+  every file id and writes the pod-side download manifest
+  `~/.config/opencode/oblik-runpod/fj_download_manifest.json`
+  (`{"/workspace/<target>": {url, sha256, size}}`).
+
+Pod flow after `runpod_phase1.sh status` shows RUNNING:
 
 ```bash
 train/runpod_phase1.sh deploy        # COMMUNITY 4090, disk=50G, 16h failsafe
 train/runpod_phase1.sh status        # poll until RUNNING (~2-5 min)
-python3 train/runpod_push.py setup --pod <id>   # pip install pyyaml zstandard
+python3 train/runpod_push.py setup --pod <id>          # pip install pyyaml zstandard
+# code only (small): model, trainer, config, pod tools
 python3 train/runpod_push.py push --pod <id> --parallel 4 \
   --paths model/oblik_model.py train/train.py train/configs/phase1.yaml \
-    train/pod_tools/decode_stream.py tokenizer/oblik-tokenizer/tokenizer.json \
-    data/tokens/train data/tokens/val
+    train/pod_tools/decode_stream.py train/pod_tools/fj_pull.py
+# the share-URL manifest (contains bearer tokens — never commit it):
+python3 train/runpod_push.py push-secret --pod <id> \
+  --file ~/.config/opencode/oblik-runpod/fj_download_manifest.json \
+  --remote fj_download_manifest.json
+# then ON THE POD: pull + sha256-verify all data + tokenizer.
+# fj_pull exceeds the 25s exec cap (3GB download), so detach + poll:
+python3 train/runpod_push.py exec --pod <id> --cmd \
+  'cd /workspace && setsid nohup python3 train/pod_tools/fj_pull.py \
+   > /workspace/fj_pull.log 2>&1 & echo started'
+python3 train/runpod_push.py exec --pod <id> --cmd 'tail -3 /workspace/fj_pull.log'
+#   (repeat tail until it prints ALL_DOWNLOADED_VERIFIED — every sha256 matched)
 ```
 
-Transfer facts: files travel zstd'd (66% off uint32 token shards) + base64,
-appended via `printf "%s" "$@"` argv batches (200x4000 chars/call, verified
-per call, sha256-checked pod-side by `decode_stream.py`). ~0.28MB/s per
-stream, overhead-bound → 4 parallel streams ≈ 1.1MB/s → ~1.4GB (750M-token
-slice + code) ≈ 20-25 min. Resume-safe: re-run `push` after any wifi drop;
-state lives in `~/.config/opencode/oblik-runpod/push_state.json`.
-**First push after deploy: verify the parallel rate holds** (look at the
-MB/s lines); if RunPod throttles to ~0.3MB/s aggregate, drop `--parallel 2`
-and accept ~50 min, or re-plan.
+Transfer facts: code files travel zstd'd + base64 through argv batches,
+verified per call and sha256-checked pod-side by `decode_stream.py`. Data
+files download from `https://filejump.com/s/<token>/content` (302 → S3),
+resume with `curl -C -`, and are sha256-verified by `fj_pull.py`. Share links
+expire ~48h and are download-capped, then revoked; rotate the FileJump API
+token after the run.
 
 ### 3. Launch detached
 
 ```bash
-python3 train/runpod_push.py ... # (already done) — then via exec API:
-sh -c 'cd /workspace && mkdir -p out/phase1 && \
-  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-  setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
-  > out/phase1/run.log 2>&1 &'
+python3 train/runpod_push.py exec --pod <id> --cmd \
+  'cd /workspace && mkdir -p out/phase1 && \
+   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+   setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
+   > out/phase1/run.log 2>&1 & echo "launched pid $!"'
 ```
 
 ### 4. Monitor
@@ -148,9 +178,10 @@ sh -c 'cd /workspace && mkdir -p out/phase1 && \
   from `ckpt-last.pt` (≤54 min of steps lost).
 - Resume command on the pod:
   ```bash
-  sh -c 'cd /workspace && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-    setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
-    --resume out/phase1/ckpt-last.pt > out/phase1/run.log 2>&1 &'
+  python3 train/runpod_push.py exec --pod <id> --cmd \
+    'cd /workspace && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+     setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
+     --resume out/phase1/ckpt-last.pt > out/phase1/run.log 2>&1 & echo "pid $!"'
   ```
 - ALWAYS `train/runpod_phase1.sh stop` when done — confirm with `status`
   that no pods exist and the balance stops dropping.
