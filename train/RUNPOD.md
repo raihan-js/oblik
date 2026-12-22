@@ -128,7 +128,8 @@ python3 train/runpod_push.py setup --pod <id>          # pip install pyyaml zsta
 # code only (small): model, trainer, config, pod tools
 python3 train/runpod_push.py push --pod <id> --parallel 4 \
   --paths model/oblik_model.py train/train.py train/configs/phase1.yaml \
-    train/pod_tools/decode_stream.py train/pod_tools/fj_pull.py
+    train/pod_tools/decode_stream.py train/pod_tools/fj_pull.py \
+    train/convert_to_hf.py train/release.py train/run_phase1_and_release.sh
 # the share-URL manifest (contains bearer tokens — never commit it):
 python3 train/runpod_push.py push-secret --pod <id> \
   --file ~/.config/opencode/oblik-runpod/fj_download_manifest.json \
@@ -149,14 +150,30 @@ resume with `curl -C -`, and are sha256-verified by `fj_pull.py`. Share links
 expire ~48h and are download-capped, then revoked; rotate the FileJump API
 token after the run.
 
-### 3. Launch detached
+### 3. Launch detached (train + AUTO-RELEASE wrapper)
+
+Launch the WRAPPER, not bare train.py: when training exits 0 it immediately
+converts the best checkpoint and uploads it to HF `raihan-js/oblik` from the
+pod (2026-12-22 loss fix — weights never wait on a human or the local box).
 
 ```bash
 python3 train/runpod_push.py exec --pod <id> --cmd \
   'cd /workspace && mkdir -p out/phase1 && \
    PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-   setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
-   > out/phase1/run.log 2>&1 & echo "launched pid $!"'
+   setsid nohup bash train/run_phase1_and_release.sh \
+   > out/phase1/wrapper_stdout.log 2>&1 & echo "launched pid $!"'
+```
+
+The wrapper needs an HF write token pod-side for the release step. Push it
+as a secret BEFORE launch (revoke the token after the run); the wrapper picks
+it up from `/workspace/.hf_release_token` automatically:
+
+```bash
+python3 train/runpod_push.py push-secret --pod <id> \
+  --file ~/.config/opencode/oblik-runpod/hf_release_token \
+  --remote .hf_release_token
+python3 train/runpod_push.py exec --pod <id> --cmd \
+  'chmod 600 /workspace/.hf_release_token'
 ```
 
 ### 4. Monitor
