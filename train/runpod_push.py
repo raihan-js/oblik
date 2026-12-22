@@ -250,6 +250,9 @@ def push_one(pod_id: str, local: str, state: dict, cache: str,
         f"'{os.path.basename(remote_bin)}' && rm -f '{os.path.basename(remote_b64)}'",
         timeout=25)
     out = res["stdout"].strip()
+    if not out:
+        sys.exit(f"ERROR: {rel}: decoder produced no output — "
+                 f"{REMOTE_ROOT}/{BOOTSTRAP_REL} missing/truncated on pod?")
     rsha, rsize = out.splitlines()[-1].split()
     if rsha != src_hash:
         sys.exit(f"ERROR: {rel} sha256 mismatch after decode: "
@@ -330,11 +333,17 @@ def cmd_push(pod_id: str, paths: list[str], parallel: int) -> None:
                               else 1, p))
     state = load_state()
     cache = "/tmp/opencode/podpush_zst"
+    # BOOTSTRAP_REL is excluded: bootstrap_pod() already pushed it inline, and
+    # pushing it through the pool races — its decode step truncates the very
+    # script other workers invoke for verification (2026-12-22: empty script
+    # = silent exit 0 -> IndexError + deleted payloads on a 5-file push).
     todo = [f for f in files
-            if not state.get(os.path.relpath(f, REPO_ROOT), {}).get("done")]
+            if not state.get(os.path.relpath(f, REPO_ROOT), {}).get("done")
+            and os.path.relpath(f, REPO_ROOT) != BOOTSTRAP_REL]
     print(f"push: {len(files)} files, {len(todo)} to send, parallel={parallel}")
-    if any(os.path.relpath(f, REPO_ROOT) == BOOTSTRAP_REL for f in todo):
-        bootstrap_pod(pod_id)
+    # Always bootstrap (idempotent, one inline call): the pool never pushes
+    # BOOTSTRAP_REL, and every file's verify step needs it on the pod.
+    bootstrap_pod(pod_id)
     for f in todo:
         print(f"  queued {os.path.relpath(f, REPO_ROOT)} "
               f"({os.path.getsize(f) / 1e6:.0f}MB)")
