@@ -193,12 +193,14 @@ python3 train/runpod_push.py exec --pod <id> --cmd \
 - Community 4090 stock is not reserved — if the pod dies mid-run, re-deploy
   and resume: push is idempotent (skips verified files), training resumes
   from `ckpt-last.pt` (≤54 min of steps lost).
-- Resume command on the pod:
+- Resume command on the pod (wrapper with RESUME — release still auto-fires
+  at the end):
   ```bash
   python3 train/runpod_push.py exec --pod <id> --cmd \
     'cd /workspace && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-     setsid nohup python3 train/train.py --config train/configs/phase1.yaml \
-     --resume out/phase1/ckpt-last.pt > out/phase1/run.log 2>&1 & echo "pid $!"'
+     RESUME=out/phase1/ckpt-last.pt \
+     setsid nohup bash train/run_phase1_and_release.sh \
+     > out/phase1/wrapper_stdout.log 2>&1 & echo "pid $!"'
   ```
 - ALWAYS `train/runpod_phase1.sh stop` when done — confirm with `status`
   that no pods exist and the balance stops dropping.

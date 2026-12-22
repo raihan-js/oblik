@@ -32,7 +32,12 @@ log "python: $(python3 --version 2>&1)"
 log "config: train/configs/phase1.yaml"
 
 # --- training ---
-python3 train/train.py --config train/configs/phase1.yaml 2>&1 | tee -a "$LOG_DIR/train_stdout.log"
+RESUME_ARG=""
+if [ -n "${RESUME:-}" ] && [ -f "${RESUME}" ]; then
+    RESUME_ARG="--resume ${RESUME}"
+    log "resuming from ${RESUME}"
+fi
+python3 train/train.py --config train/configs/phase1.yaml ${RESUME_ARG} 2>&1 | tee -a "$LOG_DIR/train_stdout.log"
 rc=${PIPESTATUS[0]}
 log "train.py exited with code $rc"
 
