@@ -1,9 +1,10 @@
-# Oblik Phase 1 — main run. Target: full 6B tokens (spec §6), but the first
-# session is a budget-bounded PARTIAL run (~0.75B tokens on 1x RTX 4090 @
-# $0.89/hr secure, ~13h). The cosine schedule is absolute (lr_at() keys off
-# total_steps), so stopping early and resuming later with more credit needs no
-# config change — just keep total_steps at the full-run value and pass
-# --resume ckpt-last.pt when the next session starts.
+# Oblik Phase 1 — main run. Target: full 6B tokens (spec §6). Community
+# 4090 stock was out, so this session is a budget-bounded REDUCED run on
+# 1x RTX 4090 SECURE @ $0.89/hr: total_steps 2300 = 0.603B tokens, ~10.4h
+# at the 16.1K tok/s Phase-0 rate, ~$9.3 all-in (balance $10.79 at deploy).
+# The cosine schedule is absolute (lr_at() keys off total_steps), so this
+# run anneals LR fully at step 2300. To resume later with more credit,
+# raise total_steps toward the 6B target (22900) and pass --resume ckpt-last.pt.
 #
 # DISK BUDGET (the phase-0 crash was a full 20GB container disk):
 #   full ckpt = bf16 params + bf16 AdamW state = 6 bytes/param ≈ 6.49GB.
@@ -33,7 +34,8 @@ data_dir: data/tokens/train    # 0.75B-token partial slice first; full 6B when r
 train:
   out_dir: out/phase1
   val_dir: data/tokens/val     # held-out 10M tokens; evaluated at each ckpt (best-val kept)
-  total_steps: 22900           # full-run target: 6B / 262144 ≈ 22.9K. Stop early = fine.
+  total_steps: 2300            # REDUCED run: 2300 × 262144 ≈ 0.603B tokens ≈ 10.4h @ 16.1K tok/s.
+                               # Full 6B target = 22900 steps; raise + --resume ckpt-last.pt later.
   grad_accum: 64               # 4096 * 64 = 262144 tokens/step
   peak_lr: 3.0e-4
   warmup_steps: 200            # short: a partial session may end at ~2.9K steps,
