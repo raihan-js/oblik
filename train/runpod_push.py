@@ -19,6 +19,9 @@ Usage:
   runpod_push.py push  --pod <id> [--paths P ...] --parallel 4
       # P may be files or dirs; dirs walk recursively. Each file lands at
       # /workspace/<path-relative-to-repo-root>, zstd-compressed + verified.
+  runpod_push.py push-secret --pod <id> --file <local> --remote <rel-path>
+      # Push a file from OUTSIDE the repo (e.g. the FileJump share-URL
+      # manifest with bearer tokens) to /workspace/<rel-path>. Never commit.
 
 State (resume across wifi drops/reboots): ~/.config/opencode/oblik-runpod/
 push_state.json — per file: sha256, confirmed batch count. Batches are
@@ -159,10 +162,16 @@ def batch_sizes(n_elems: int) -> list[int]:
 
 
 def push_one(pod_id: str, local: str, state: dict, cache: str,
-             quiet: bool = False) -> None:
-    rel = os.path.relpath(local, REPO_ROOT)
-    if rel.startswith(".."):
-        sys.exit(f"ERROR: {local} is outside the repo root {REPO_ROOT}")
+             quiet: bool = False, remote_rel: str | None = None) -> None:
+    # remote_rel lets callers push files that live OUTSIDE the repo (e.g. the
+    # share-URL manifest, which holds bearer tokens and must never be committed).
+    # It is used verbatim as the path under REMOTE_ROOT and as the state key.
+    if remote_rel is not None:
+        rel = remote_rel
+    else:
+        rel = os.path.relpath(local, REPO_ROOT)
+        if rel.startswith(".."):
+            sys.exit(f"ERROR: {local} is outside the repo root {REPO_ROOT}")
     remote_bin = f"{REMOTE_ROOT}/{rel}"
     remote_b64 = remote_bin + ".b64"
     remote_dir = os.path.dirname(remote_bin)
@@ -281,6 +290,35 @@ def cmd_setup(pod_id: str) -> None:
     print(res["stdout"])
 
 
+BOOTSTRAP_REL = "train/pod_tools/decode_stream.py"
+
+
+def bootstrap_pod(pod_id: str) -> None:
+    """Push decode_stream.py itself via ONE inline call (raw base64, no zstd
+    needed — the file is ~1.3KB). Every other file's verify step runs THIS
+    script, so it must exist on the pod before any parallel push starts
+    (2026-12-21: first push failed all 7 code files on this chicken-and-egg).
+    Idempotent: overwrites with identical bytes if already present."""
+    local = os.path.join(REPO_ROOT, BOOTSTRAP_REL)
+    dest = f"{REMOTE_ROOT}/{BOOTSTRAP_REL}"
+    with open(local, "rb") as f:
+        raw = f.read()
+    b64 = __import__("base64").b64encode(raw).decode()
+    if len(b64) > 3800:  # argv element limit is 4096
+        sys.exit(f"ERROR: bootstrap file too big for one inline call: "
+                 f"{BOOTSTRAP_REL} ({len(b64)} b64 chars)")
+    remote_run(pod_id, f"mkdir -p '{os.path.dirname(dest)}'")
+    res = remote_run(pod_id,
+                     f"printf '%s' '{b64}' | base64 -d > '{dest}' "
+                     f"&& sha256sum '{dest}'")
+    rsha = res["stdout"].strip().split()[0]
+    lsha = sha256_file(local)
+    if rsha != lsha:
+        sys.exit(f"ERROR: bootstrap sha256 mismatch for {BOOTSTRAP_REL}: "
+                 f"{rsha} != {lsha}")
+    print(f"  bootstrap: {BOOTSTRAP_REL} verified ({rsha[:12]})", flush=True)
+
+
 def cmd_push(pod_id: str, paths: list[str], parallel: int) -> None:
     files = collect_paths(paths)
     # Push code/config first (decode_stream.py must exist before data decodes).
@@ -291,6 +329,8 @@ def cmd_push(pod_id: str, paths: list[str], parallel: int) -> None:
     todo = [f for f in files
             if not state.get(os.path.relpath(f, REPO_ROOT), {}).get("done")]
     print(f"push: {len(files)} files, {len(todo)} to send, parallel={parallel}")
+    if any(os.path.relpath(f, REPO_ROOT) == BOOTSTRAP_REL for f in todo):
+        bootstrap_pod(pod_id)
     for f in todo:
         print(f"  queued {os.path.relpath(f, REPO_ROOT)} "
               f"({os.path.getsize(f) / 1e6:.0f}MB)")
@@ -309,15 +349,30 @@ def cmd_push(pod_id: str, paths: list[str], parallel: int) -> None:
     print("push: ALL FILES VERIFIED")
 
 
+def cmd_push_secret(pod_id: str, local: str, remote_rel: str) -> None:
+    """Push one file (e.g. the FileJump share-URL manifest) to an explicit path
+    under /workspace. The file may live outside the repo; it is NOT added to
+    push_state resume tracking beyond its own key, so re-running re-verifies."""
+    state = load_state()
+    cache = os.path.join(STATE_DIR, "zstd_cache")
+    push_one(pod_id, local, state, cache, remote_rel=remote_rel)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=["setup", "push"])
+    ap.add_argument("cmd", choices=["setup", "push", "push-secret"])
     ap.add_argument("--pod", required=True)
     ap.add_argument("--paths", nargs="*", default=[])
     ap.add_argument("--parallel", type=int, default=4)
+    ap.add_argument("--file", help="push-secret: local file to push")
+    ap.add_argument("--remote", help="push-secret: path under /workspace")
     args = ap.parse_args()
     if args.cmd == "setup":
         cmd_setup(args.pod)
+    elif args.cmd == "push-secret":
+        if not args.file or not args.remote:
+            sys.exit("ERROR: push-secret needs --file and --remote")
+        cmd_push_secret(args.pod, args.file, args.remote.lstrip("/"))
     else:
         if not args.paths:
             sys.exit("ERROR: push needs --paths")
