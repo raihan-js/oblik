@@ -15,7 +15,7 @@
 | Layers | 16 (d_model 2048, GQA 16q/4kv) |
 | Context | 4,096 tokens |
 | Tokenizer | BPE, 65,536 vocab (gate: Bengali ≤2.2 tok/word, English ≤1.5; numbers count as words) |
-| Training tokens | 6B (40% Bengali / 50% English / 10% code+math; 25% Bengali floor) |
+| Training tokens | 0.603B (2,300 steps x 262,144 tok/step; reduced-budget run of the 6B plan — mix: 40% Bengali / 50% English / 10% code+math, 25% Bengali floor) |
 | Precision | bf16 |
 
 ## Training data (provenance)
