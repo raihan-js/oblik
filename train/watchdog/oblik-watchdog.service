@@ -1,0 +1,16 @@
+[Unit]
+Description=Oblik Phase-1 RunPod watchdog (balance floor, crash/stall detect, HF-release verify)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/opencode/scripts/oblik_watchdog.py
+Restart=always
+RestartSec=30
+# If the machine crashes/reboots, systemd restarts this on boot (with lingering).
+StandardOutput=append:%h/.config/opencode/oblik-runpod/watchdog_service.log
+StandardError=append:%h/.config/opencode/oblik-runpod/watchdog_service.log
+
+[Install]
+WantedBy=default.target
