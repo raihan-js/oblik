@@ -25,6 +25,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import sys
 import time
 
@@ -101,6 +102,17 @@ def main() -> None:
 
     res = convert(ckpt, args.release_dir, tok_path)
     print(f"[release] converted: {json.dumps(res)}", flush=True)
+
+    # The model card becomes the HF repo's README (the repo ships with a
+    # placeholder README). Missing card is a warning, not a failure — the
+    # weights are the critical payload, and the card can be re-uploaded later.
+    card = os.path.join(repo_root, "MODEL_CARD.md")
+    if os.path.exists(card):
+        shutil.copy(card, os.path.join(args.release_dir, "README.md"))
+        print("[release] MODEL_CARD.md -> README.md (HF repo front page)", flush=True)
+    else:
+        print("WARN: MODEL_CARD.md not found at repo root; HF README unchanged",
+              file=sys.stderr)
 
     # Round-trip verification BEFORE upload — never push an unverified model.
     verify(args.release_dir)

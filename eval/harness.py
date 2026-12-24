@@ -2,17 +2,29 @@
 
 Runs the same benchmark protocol over any checkpoint or baseline model:
 1. Held-out val loss — Bengali and English separately (same tokenizer).
-2. Belebele-Bangla — multilingual MC, few-shot protocol.
-3. FLORES-200 — Bengali test set, few-shot translation, chrF.
-4. Custom Bengali QA (~200 Qs) — exact-match + judge model.
+2. Belebele-Bangla — multilingual MC, few-shot protocol (k=5, answer-token
+   scoring; see eval/benchmarks/README.md).
+3. FLORES-200 — Bengali test set, few-shot translation (k=3), chrF.
+4. Custom Bengali QA (~200 Qs) — exact-match + judge model (eval/benchmarks/qa_bn.py).
 5. Baselines: SmolLM2-360M base, Qwen3-0.6B base on the identical harness.
+
+Model loading supports every artifact this project produces:
+  - an HF release directory (config.json + model.safetensors)  <- what the pod pushes
+  - a training checkpoint (*.pt: ckpt-best.pt, ckpt-NNNNNNN.pt)
+  - a directory containing pytorch_model.bin
+  - a HuggingFace hub id (baselines; needs `transformers`)
+
+Scorers share one interface — `score(prompt, [continuations]) -> [sum_logprob]`
+— so Oblik and the transformers baselines run the identical prompt template
+(no per-model tuning, per eval/benchmarks/README.md).
 
 Success bar (est., confirmed by this run): beat SmolLM2-360M on Bengali subset;
 within 10% relative of Qwen3-0.6B on aggregate.
 
 Usage:
-    python eval/harness.py --model out/phase1/final --lang bn --task val-loss
-    python eval/harness.py --model SmolLM2-360M --task belebele
+    python eval/harness.py --model release/oblik --lang bn --task val-loss
+    python eval/harness.py --model release/oblik --task belebele --out eval/results/x.json
+    python eval/harness.py --model SmolLM2-360M --task belebele   # baseline
 """
 
 from __future__ import annotations
@@ -21,15 +33,209 @@ import argparse
 import json
 import math
 import os
+import random
 import sys
 
 
-def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str, seq_len: int = 4096) -> float:
+def _repo_root() -> str:
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+# --------------------------------------------------------------------------
+# Model loading
+# --------------------------------------------------------------------------
+
+def load_oblik(model_path: str, device: str = "cpu"):
+    """Load an Oblik model from a release dir / .pt checkpoint / *.bin dir.
+
+    Returns (model, cfg). The release format (config.json + model.safetensors)
+    is filtered through OblikConfig.__dataclass_fields__ exactly like
+    train/convert_to_hf.py:verify() does, so extra keys (architectures,
+    torch_dtype, ...) never reach the dataclass.
+    """
+    import torch
+    sys.path.insert(0, os.path.join(_repo_root(), "model"))
+    from oblik_model import OblikConfig, OblikForCausalLM
+
+    cfg = None
+    state = None
+    st_path = os.path.join(model_path, "model.safetensors") if os.path.isdir(model_path) else None
+    bin_path = os.path.join(model_path, "pytorch_model.bin") if os.path.isdir(model_path) else None
+
+    if st_path and os.path.exists(st_path):
+        from safetensors.torch import load_file
+        with open(os.path.join(model_path, "config.json")) as f:
+            cfg_json = json.load(f)
+        cfg = OblikConfig(**{k: v for k, v in cfg_json.items()
+                             if k in OblikConfig.__dataclass_fields__})
+        state = load_file(st_path)
+    else:
+        path = bin_path if (bin_path and os.path.exists(bin_path)) else model_path
+        ck = torch.load(path, map_location="cpu")
+        state = ck["model"] if isinstance(ck, dict) and "model" in ck else ck
+        if isinstance(ck, dict):
+            cfg_dict = ck.get("cfg", {}).get("model")
+            cfg = OblikConfig(**cfg_dict) if cfg_dict else OblikConfig()
+
+    model = OblikForCausalLM(cfg if cfg is not None else OblikConfig())
+    model.load_state_dict(state)
+    model.eval()
+    return model.to(device), (cfg if cfg is not None else OblikConfig())
+
+
+# --------------------------------------------------------------------------
+# Scorers — one interface, native Oblik and transformers backends
+# --------------------------------------------------------------------------
+
+class OblikScorer:
+    """Native Oblik backend. `score` returns the SUM of log-probs of each
+    continuation's tokens conditioned on the prompt (Belebele answer-token
+    scoring, spec §7). Tokenization note: the prompt is encoded once and each
+    continuation is encoded separately, then id lists are concatenated (the
+    standard prefix-scoring approximation; identical treatment for every
+    choice, so the comparison is fair)."""
+
+    def __init__(self, model, tokenizer, device: str = "cpu", max_len: int = 4096):
+        self.model = model
+        self.tok = tokenizer
+        self.device = device
+        self.max_len = max_len  # model hard limit (RoPE cache size)
+
+    @classmethod
+    def from_path(cls, model_path: str, device: str = "cpu"):
+        import torch
+        from tokenizers import Tokenizer
+        model, cfg = load_oblik(model_path, device=device)
+        tok_path = os.path.join(_repo_root(), "tokenizer", "oblik-tokenizer", "tokenizer.json")
+        if not os.path.exists(tok_path):  # a release dir carries its own copy
+            tok_path = os.path.join(model_path, "tokenizer.json")
+        tok = Tokenizer.from_file(tok_path)
+        return cls(model, tok, device=device, max_len=cfg.max_seq_len)
+
+    def score(self, prompt: str, continuations: list) -> list:
+        import torch
+        p_ids = self.tok.encode(prompt, add_special_tokens=False).ids
+        c_ids = [self.tok.encode(c, add_special_tokens=False).ids for c in continuations]
+        max_c = max(len(c) for c in c_ids)
+        if len(p_ids) + max_c > self.max_len:
+            # truncate from the FRONT: drop oldest few-shot examples first;
+            # the question + choices (the tail) are never cut
+            p_ids = p_ids[-(self.max_len - max_c):]
+        n = len(p_ids)
+        seqs = [p_ids + c for c in c_ids]
+        max_len = max(len(s) for s in seqs)
+        # right-padding under causal masking: pad value cannot influence
+        # scores at content positions (raw tokenizers have no pad_id)
+        ids = torch.full((len(seqs), max_len), 0, dtype=torch.long)
+        lens = []
+        for b, s in enumerate(seqs):
+            ids[b, :len(s)] = torch.tensor(s, dtype=torch.long)
+            lens.append(len(s))
+        ids = ids.to(self.device)
+        with torch.no_grad():
+            logits = self.model(ids)["logits"].float()
+        logprobs = torch.log_softmax(logits, dim=-1)
+        out = []
+        for b, s in enumerate(seqs):
+            # logits[i] predicts token i+1; score positions n..len(s)-1
+            tot = 0.0
+            for i in range(n - 1, lens[b] - 1):
+                tot += logprobs[b, i, s[i + 1]].item()
+            out.append(tot)
+        return out
+
+    def count_tokens(self, continuations: list) -> list:
+        return [len(self.tok.encode(c, add_special_tokens=False).ids) for c in continuations]
+
+    def generate(self, prompt: str, max_new_tokens: int, temperature: float = 0.001) -> str:
+        """Greedy-ish decode (very low temperature saturates the softmax)."""
+        import torch
+        ids = self.tok.encode(prompt, add_special_tokens=False).ids
+        idx = torch.tensor([ids], dtype=torch.long, device=self.device)
+        out = self.model.generate(idx, max_new_tokens=max_new_tokens, temperature=temperature)
+        return self.tok.decode(out[0].tolist())
+
+
+class HFScorer:
+    """Transformers backend for baseline models (SmolLM2-360M, Qwen3-0.6B).
+    Same score() semantics as OblikScorer; same prompt templates."""
+
+    def __init__(self, model_id: str, device: str = "cpu", max_length: int = 4096):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        self.device = device
+        self.max_length = max_length
+        self.tok = AutoTokenizer.from_pretrained(model_id)
+        dtype = torch.bfloat16 if device.startswith("cuda") else torch.float32
+        self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=dtype)
+        self.model.eval()
+        self.model.to(device)
+
+    def score(self, prompt: str, continuations: list) -> list:
+        import torch
+        p_ids = self.tok.encode(prompt, add_special_tokens=False)  # transformers 5: plain list
+        c_ids = [self.tok.encode(c, add_special_tokens=False) for c in continuations]
+        max_c = max(len(c) for c in c_ids)
+        if len(p_ids) + max_c > self.max_length:
+            p_ids = p_ids[-(self.max_length - max_c):]  # drop oldest shots first
+        n = len(p_ids)
+        seqs = [p_ids + c for c in c_ids]
+        max_len = max(len(s) for s in seqs)
+        pad = getattr(self.tok, "pad_id", None)
+        if pad is None:
+            pad = getattr(self.tok, "pad_token_id", None)
+        if pad is None:
+            pad = 0
+        ids = torch.full((len(seqs), max_len), pad, dtype=torch.long)
+        lens = []
+        for b, s in enumerate(seqs):
+            ids[b, :len(s)] = torch.tensor(s[:max_len], dtype=torch.long)
+            lens.append(min(len(s), max_len))
+        ids = ids.to(self.device)
+        with torch.no_grad():
+            logits = self.model(ids).logits.float()
+        logprobs = torch.log_softmax(logits, dim=-1)
+        out = []
+        for b, s in enumerate(seqs):
+            tot = 0.0
+            for i in range(n - 1, lens[b] - 1):
+                tot += logprobs[b, i, s[i + 1]].item()
+            out.append(tot)
+        return out
+
+    def count_tokens(self, continuations: list) -> list:
+        return [len(self.tok.encode(c, add_special_tokens=False)) for c in continuations]
+
+    def generate(self, prompt: str, max_new_tokens: int, temperature: float = 0.001) -> str:
+        import torch
+        ids = torch.tensor([self.tok.encode(prompt, add_special_tokens=False)],
+                           dtype=torch.long, device=self.device)
+        with torch.no_grad():
+            out = self.model.generate(ids, max_new_tokens=max_new_tokens,
+                                      do_sample=temperature > 0.01,
+                                      temperature=max(temperature, 1e-4),
+                                      pad_token_id=(getattr(self.tok, "pad_id", None)
+                                                    or self.tok.pad_token_id
+                                                    or self.tok.eos_token_id))
+        return self.tok.decode(out[0][ids.shape[1]:].tolist(), skip_special_tokens=True)
+
+
+def make_scorer(model_arg: str, device: str = "cpu"):
+    """Local path / .pt -> native Oblik; anything else -> transformers hub id."""
+    if os.path.exists(model_arg):
+        return OblikScorer.from_path(model_arg, device=device)
+    return HFScorer(model_arg, device=device)
+
+
+# --------------------------------------------------------------------------
+# 1. Held-out val loss
+# --------------------------------------------------------------------------
+
+def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str,
+             seq_len: int = 4096, device: str = "cpu") -> float:
     """Mean CE loss (nats/token) over a held-out file, per language bucket."""
     import torch
     from tokenizers import Tokenizer
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "model"))
-    from oblik_model import OblikConfig, OblikForCausalLM
 
     tok = Tokenizer.from_file(os.path.join(tokenizer_path, "tokenizer.json")
                               if os.path.isdir(tokenizer_path) else tokenizer_path)
@@ -37,20 +243,13 @@ def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str, se
         text = f.read()
     ids = torch.tensor(tok.encode(text, add_special_tokens=False).ids, dtype=torch.int64)
 
-    ck = torch.load(os.path.join(model_path, "pytorch_model.bin")
-                    if os.path.exists(os.path.join(model_path, "pytorch_model.bin"))
-                    else model_path, map_location="cpu")
-    cfg_dict = ck.get("cfg", {}).get("model") if isinstance(ck, dict) else None
-    model_cfg = OblikConfig(**cfg_dict) if cfg_dict else OblikConfig()
-    model = OblikForCausalLM(model_cfg)
-    if isinstance(ck, dict) and "model" in ck:
-        model.load_state_dict(ck["model"])
-    model.eval()
-
+    model, cfg = load_oblik(model_path, device=device)
     total_loss, total_tokens = 0.0, 0
     with torch.no_grad():
         for i in range(0, len(ids) - 1, seq_len):
-            chunk = ids[i:i + seq_len + 1]
+            # model shifts internally (logits[:-1] vs labels[1:]), so pass the
+            # SAME seq_len-token chunk as idx and labels; T must stay <= max_seq_len
+            chunk = ids[i:i + seq_len]
             out = model(chunk.unsqueeze(0), labels=chunk.unsqueeze(0))
             n = (chunk.numel() - 1)
             total_loss += out["lm_loss"].item() * n
@@ -58,12 +257,94 @@ def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str, se
     return total_loss / max(total_tokens, 1)
 
 
+# --------------------------------------------------------------------------
+# 2. Belebele-Bangla (spec §7 item 2; protocol per eval/benchmarks/README.md)
+# --------------------------------------------------------------------------
+
+_BENGALI_DIGITS = "১২৩৪"
+
+
+def belebele_prompt(passage: str, question: str, choices: list) -> str:
+    """The ONE prompt template, used for Oblik and both baselines alike."""
+    opts = "\n".join(f"{d}) {c}" for d, c in zip(_BENGALI_DIGITS, choices))
+    return f"প্যারাগ্রাফ: {passage}\n\nপ্রশ্ন: {question}\nবিকল্পগুলো:\n{opts}\n\nউত্তর:"
+
+
+def belebele_example(rec: dict) -> str:
+    """A few-shot example: the same template, answered with the correct
+    choice text (matching the answer-token scoring format)."""
+    choices = [rec["mc_answer1"], rec["mc_answer2"], rec["mc_answer3"], rec["mc_answer4"]]
+    correct = choices[rec["correct_answer_num"] - 1]
+    return belebele_prompt(rec["flores_passage"], rec["question"], choices) + " " + correct
+
+
+def load_belebele(path: str) -> list:
+    with open(path, encoding="utf-8") as f:
+        recs = [json.loads(line) for line in f if line.strip()]
+    for r in recs:  # correct_answer_num is stored as a string in the JSONL
+        r["correct_answer_num"] = int(r["correct_answer_num"])
+    return recs
+
+
+def run_belebele(scorer, records: list, k: int = 5, seed: int = 42,
+                 limit: int | None = None) -> dict:
+    """k-shot few-shot MC by answer-token scoring. Few-shot examples are
+    sampled ONCE with a fixed seed (recorded in the result); a question that
+    lands in its own example set is deterministically replaced. Score = sum
+    of continuation log-probs (no length normalization; primary metric — the
+    mean variant is recorded alongside for reference)."""
+    n_all = len(records)
+    rng = random.Random(seed)
+    example_idx = rng.sample(range(n_all), min(k, n_all))  # sampled from FULL set
+    eval_records = records[:limit] if limit else records
+
+    per_q = []
+    correct = 0
+    correct_mean = 0
+    for qi, rec in enumerate(eval_records):
+        ex = list(example_idx)
+        if qi in ex:  # the question would see its own answer; replace it
+            repl = next(i for i in range(n_all) if i != qi and i not in ex)
+            ex[ex.index(qi)] = repl
+        fewshot = "\n\n".join(belebele_example(records[i]) for i in ex)  # FULL list
+        prompt = fewshot + "\n\n" + belebele_prompt(
+            rec["flores_passage"], rec["question"],
+            [rec["mc_answer1"], rec["mc_answer2"], rec["mc_answer3"], rec["mc_answer4"]])
+        choices = [f" {rec[f'mc_answer{j}']}" for j in (1, 2, 3, 4)]
+        scores = scorer.score(prompt, choices)
+        gold = rec["correct_answer_num"] - 1
+        # primary: sum of continuation log-probs (literal "answer-token
+        # scoring"); reference: per-token mean (length-normalized — choice
+        # lengths differ, so the two rankings can disagree)
+        counts = scorer.count_tokens(choices)
+        mean_scores = [s / max(c, 1) for s, c in zip(scores, counts)]
+        pred = max(range(4), key=lambda j: scores[j])
+        pred_mean = max(range(4), key=lambda j: mean_scores[j])
+        hit = int(pred == gold)
+        hit_mean = int(pred_mean == gold)
+        correct += hit
+        correct_mean += hit_mean
+        per_q.append({"question_number": rec.get("question_number"),
+                      "gold": gold + 1, "pred": pred + 1, "correct": hit,
+                      "pred_mean": pred_mean + 1, "correct_mean": hit_mean,
+                      "scores": [round(s, 4) for s in scores],
+                      "mean_scores": [round(s, 4) for s in mean_scores]})
+    n = len(eval_records)
+    return {"n": n, "accuracy": correct / max(n, 1),
+            "mean_logprob_accuracy": correct_mean / max(n, 1),
+            "per_question": per_q}
+
+
+# --------------------------------------------------------------------------
+# 3. FLORES-200 Bengali (spec §7 item 3)
+# --------------------------------------------------------------------------
+
 def chrf(ref: str, hyp: str, n: int = 6) -> float:
     """Character n-gram F-score (simple implementation; good enough for FLORES reporting)."""
     import collections
     def grams(s, n):
         s = " " + s + " "
-        return collections.Counter(s[i:i+n] for i in range(len(s)-n+1))
+        return collections.Counter(s[i:i + n] for i in range(len(s) - n + 1))
     r_g, h_g = grams(ref, n), grams(hyp, n)
     common = sum((r_g & h_g).values())
     precision = common / max(sum(h_g.values()), 1)
@@ -73,25 +354,121 @@ def chrf(ref: str, hyp: str, n: int = 6) -> float:
     return 2 * precision * recall / (precision + recall)
 
 
+_FLORES_KEYS = (("source", "target"), ("src_txt", "tgt_txt"),
+                ("en", "bn"), ("src", "tgt"))
+
+
+def _flores_pair(rec: dict):
+    for src_k, tgt_k in _FLORES_KEYS:
+        if src_k in rec and tgt_k in rec:
+            return rec[src_k], rec[tgt_k]
+    # nested translation.{en,bn} form
+    tr = rec.get("translation", {})
+    if "en" in tr and "bn" in tr:
+        return tr["en"], tr["bn"]
+    raise KeyError(f"no en/bn pair found in keys {list(rec)}")
+
+
+def run_flores(scorer, records: list, k: int = 3, seed: int = 42,
+               limit: int | None = None, max_new_tokens: int = 256) -> dict:
+    """en->bn few-shot translation, chrF against the reference. Same prompt
+    template for every model."""
+    pairs_all = [_flores_pair(r) for r in records]
+    n_all = len(pairs_all)
+    rng = random.Random(seed)
+    example_idx = rng.sample(range(n_all), min(k, n_all))  # FULL set
+    pairs = pairs_all[:limit] if limit else pairs_all
+
+    def prompt_for(en: str, ex_idx: list) -> str:
+        shots = []
+        for i in ex_idx:
+            src, tgt = pairs_all[i]  # FULL list
+            shots.append(f"ইংরেজি: {src}\nবাংলা অনুবাদ: {tgt}")
+        return "\n".join(shots) + f"\n\nইংরেজি: {en}\nবাংলা অনুবাদ:"
+
+    per_q, chrf_sum = [], 0.0
+    for qi, (en, bn) in enumerate(pairs):
+        ex = list(example_idx)
+        if qi in ex:
+            repl = next(i for i in range(n_all) if i != qi and i not in ex)
+            ex[ex.index(qi)] = repl
+        hyp = scorer.generate(prompt_for(en, ex), max_new_tokens=max_new_tokens)
+        # generation can ramble past the translation; score the full output
+        c = chrf(bn, hyp.strip())
+        chrf_sum += c
+        per_q.append({"index": qi, "chrf": round(c, 4), "hyp": hyp.strip()[:300]})
+    return {"n": len(pairs), "chrf": chrf_sum / max(len(pairs), 1), "per_question": per_q}
+
+
+# --------------------------------------------------------------------------
+# CLI
+# --------------------------------------------------------------------------
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--model", required=True)
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--model", required=True,
+                    help="release dir / .pt ckpt / local model dir / HF hub id (baselines)")
     ap.add_argument("--tokenizer", default="tokenizer/oblik-tokenizer")
-    ap.add_argument("--task", choices=["val-loss", "belebele", "flores", "qa"], default="val-loss")
+    ap.add_argument("--task", choices=["val-loss", "belebele", "flores", "qa"],
+                    default="val-loss")
     ap.add_argument("--lang", default="bn")
     ap.add_argument("--data", default=None)
+    ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
+    ap.add_argument("--k", type=int, default=None, help="few-shot count (task default)")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--limit", type=int, default=None, help="first N records (smoke tests)")
+    ap.add_argument("--out", default=None, help="write results JSON here")
     args = ap.parse_args()
 
     if args.task == "val-loss":
         for lang in (["bn", "en"] if args.lang == "all" else [args.lang]):
             path = args.data or f"data/mixed/val_{lang}.txt"
-            loss = val_loss(args.model, args.tokenizer, path, lang)
+            loss = val_loss(args.model, args.tokenizer, path, lang, device=args.device)
             ppl = math.exp(loss)
             print(f"{lang}: val_loss={loss:.4f} ppl={ppl:.2f}")
-    else:
-        print(f"TODO({args.task}): implement benchmark loader for {args.task} — "
-              "protocol is fixed in spec §7; wire dataset + scoring here.", file=sys.stderr)
-        sys.exit(1)
+        return
+
+    if args.task == "belebele":
+        k = args.k if args.k is not None else 5
+        path = args.data or os.path.join(_repo_root(), "eval", "benchmarks", "data",
+                                         "belebele_ben_Beng.jsonl")
+        scorer = make_scorer(args.model, device=args.device)
+        res = run_belebele(scorer, load_belebele(path), k=k, seed=args.seed, limit=args.limit)
+        res.update({"model": args.model, "task": "belebele", "k": k, "seed": args.seed,
+                    "scoring": "sum continuation log-prob, no length norm",
+                    "limit": args.limit})
+        _emit(res, args.out)
+        return
+
+    if args.task == "flores":
+        k = args.k if args.k is not None else 3
+        path = args.data or os.path.join(_repo_root(), "eval", "benchmarks", "data",
+                                         "flores_dev_ben.jsonl")
+        if not os.path.exists(path):
+            sys.exit(f"ERROR: FLORES data not found at {path} (dataset access still gated;"
+                     " see eval/benchmarks/README.md)")
+        scorer = make_scorer(args.model, device=args.device)
+        with open(path, encoding="utf-8") as f:
+            records = [json.loads(line) for line in f if line.strip()]
+        res = run_flores(scorer, records, k=k, seed=args.seed, limit=args.limit)
+        res.update({"model": args.model, "task": "flores", "k": k, "seed": args.seed,
+                    "limit": args.limit})
+        _emit(res, args.out)
+        return
+
+    # qa
+    sys.exit("qa: run eval/benchmarks/qa_bn.py (custom ~200 Qs; EM + judge model)")
+
+
+def _emit(res: dict, out_path: str | None):
+    summary = {k: v for k, v in res.items() if k != "per_question"}
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    if out_path:
+        os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=2)
+        print(f"[harness] results written to {out_path}")
 
 
 if __name__ == "__main__":
