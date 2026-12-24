@@ -195,6 +195,29 @@ def push_one(pod_id: str, local: str, state: dict, cache: str,
     st = state.setdefault(rel, {"sha256": src_hash, "batches": 0})
     if st.get("sha256") != src_hash:
         st["batches"] = 0  # source changed: restart this file
+
+    # Pod-awareness: resume state is keyed by path+sha but NOT by pod, and a
+    # successful decode DELETES the remote .b64. Both break the truncate-below
+    # resume trick, which then fabricates a zero-filled .b64 of the right length
+    # and decodes to 0 bytes (the 2026-12-24 stage-6 failures). So treat the
+    # pod as the source of truth:
+    #   remote .bin sha == src  -> fully transferred & verified: stop here.
+    #   remote .bin missing/diff -> full re-push from batch 0 (files here are
+    #     small; a mid-transfer re-push is wasteful but always correct).
+    res = remote_run(pod_id,
+                     f"sha256sum '{remote_bin}' 2>/dev/null | cut -d' ' -f1")
+    remote_sha = (res["stdout"].strip().splitlines() or [""])[-1].strip()
+    if remote_sha == src_hash:
+        st["sha256"] = src_hash
+        st["batches"] = len(batches)
+        st["done"] = True
+        save_state(state)
+        if not quiet:
+            print(f"  {rel}: already on pod, verified", flush=True)
+        return
+    if st["batches"] > 0:
+        st["batches"] = 0
+
     done = st["batches"]
 
     remote_run(pod_id, f"mkdir -p '{remote_dir}'")
@@ -337,8 +360,26 @@ def cmd_push(pod_id: str, paths: list[str], parallel: int) -> None:
     # pushing it through the pool races — its decode step truncates the very
     # script other workers invoke for verification (2026-12-22: empty script
     # = silent exit 0 -> IndexError + deleted payloads on a 5-file push).
+    # Pod-aware selection: push_state is keyed by path+sha but NOT by pod, so a
+    # freshly deployed pod can be told "everything done" while its /workspace is
+    # empty (2026-12-24: stage 5 skipped 4 files, stage 7 died on missing
+    # fj_pull.py). Ask the pod for the real sha256 of every remote bin in ONE
+    # exec call and re-queue anything missing or stale. The state file then only
+    # serves intra-file batch resume; the pod is the source of truth.
+    rels = {os.path.relpath(f, REPO_ROOT): f for f in files}
+    script = "; ".join(f"sha256sum '{REMOTE_ROOT}/{r}' 2>/dev/null"
+                       for r in sorted(rels))
+    res = exec_call(pod_id, ["sh", "-c", script + "; true"], timeout=25)
+    remote_sha = {}
+    for line in res.get("stdout", "").splitlines():
+        parts = line.split()
+        if len(parts) == 2:
+            rp = parts[1].replace("\\ ", " ")  # sha256sum escapes spaces
+            if rp.startswith(REMOTE_ROOT + "/"):
+                remote_sha[rp[len(REMOTE_ROOT) + 1:]] = parts[0]
     todo = [f for f in files
-            if not state.get(os.path.relpath(f, REPO_ROOT), {}).get("done")
+            if remote_sha.get(os.path.relpath(f, REPO_ROOT))
+            != sha256_file(f)
             and os.path.relpath(f, REPO_ROOT) != BOOTSTRAP_REL]
     print(f"push: {len(files)} files, {len(todo)} to send, parallel={parallel}")
     # Always bootstrap (idempotent, one inline call): the pool never pushes

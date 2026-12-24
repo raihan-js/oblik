@@ -86,6 +86,21 @@ d=json.load(sys.stdin); print((d.get('desiredStatus') or d.get('status') or 'UNK
 done
 [ "${ST:-}" = "RUNNING" ] || fail "pod not RUNNING after 10min (state=$ST)"
 
+# --- stage 3b: wait for container exec readiness ---
+# Pod status flips to RUNNING before the container runtime can accept exec
+# (HTTP 409 "container is starting"). Poll a trivial exec until it succeeds.
+stage 3b "wait for container exec ready"
+READY=0
+for i in $(seq 1 30); do
+  if python3 train/runpod_push.py exec --pod "$POD" --cmd 'echo ready' >/dev/null 2>&1; then
+    READY=1; break
+  fi
+  echo "  [$i] container not ready yet, retrying in 10s"
+  sleep 10
+done
+[ "$READY" = "1" ] || fail "container exec not ready after ~5min"
+echo "container exec READY"
+
 # --- stage 4: setup ---
 stage 4 "pod setup (pip + env)"
 python3 train/runpod_push.py setup --pod "$POD" || fail "setup"
