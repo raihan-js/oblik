@@ -237,8 +237,15 @@ def make_scorer(model_arg: str, device: str = "cpu"):
 # --------------------------------------------------------------------------
 
 def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str,
-             seq_len: int = 4096, device: str = "cpu") -> float:
-    """Mean CE loss (nats/token) over a held-out file, per language bucket."""
+             seq_len: int = 4096, device: str = "cpu",
+             max_tokens: int | None = None) -> float:
+    """Mean CE loss (nats/token) over a held-out file, per language bucket.
+
+    max_tokens: evaluate only the FIRST N tokens of the file (CPU-budget
+    subsample). The same N is passed for every model under comparison, so
+    the comparison stays fair; the recorded value in results is the
+    subsample's loss, never the full-file loss unless N is None.
+    """
     import torch
     from tokenizers import Tokenizer
 
@@ -247,6 +254,8 @@ def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str,
     with open(data_path, encoding="utf-8", errors="replace") as f:
         text = f.read()
     ids = torch.tensor(tok.encode(text, add_special_tokens=False).ids, dtype=torch.int64)
+    if max_tokens is not None:
+        ids = ids[:max_tokens]
 
     model, cfg = load_oblik(model_path, device=device)
     total_loss, total_tokens = 0.0, 0
@@ -258,6 +267,36 @@ def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str,
             out = model(chunk.unsqueeze(0), labels=chunk.unsqueeze(0))
             n = (chunk.numel() - 1)
             total_loss += out["lm_loss"].item() * n
+            total_tokens += n
+    return total_loss / max(total_tokens, 1)
+
+
+def val_loss_hf(model_id: str, data_path: str, seq_len: int = 4096,
+                device: str = "cpu", max_tokens: int | None = None) -> float:
+    """Val-loss for a transformers hub model (baselines): same held-out text,
+    same 4096-token chunking, model's OWN tokenizer (spec §7: identical
+    harness, per-model tokenizer is intrinsic). HF CausalLM shifts labels
+    internally, so chunk-as-input-and-labels matches the Oblik path."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(model_id)
+    with open(data_path, encoding="utf-8", errors="replace") as f:
+        text = f.read()
+    ids = torch.tensor(tok(text, add_special_tokens=False)["input_ids"],
+                       dtype=torch.int64)
+    if max_tokens is not None:
+        ids = ids[:max_tokens]
+
+    model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32)
+    model.to(device).eval()
+    total_loss, total_tokens = 0.0, 0
+    with torch.no_grad():
+        for i in range(0, len(ids) - 1, seq_len):
+            chunk = ids[i:i + seq_len]
+            out = model(chunk.unsqueeze(0), labels=chunk.unsqueeze(0))
+            n = (chunk.numel() - 1)
+            total_loss += out.loss.item() * n
             total_tokens += n
     return total_loss / max(total_tokens, 1)
 
@@ -421,17 +460,35 @@ def main():
     ap.add_argument("--data", default=None)
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
     ap.add_argument("--k", type=int, default=None, help="few-shot count (task default)")
+    ap.add_argument("--max-tokens", type=int, default=None,
+                    help="val-loss: evaluate only the first N tokens (CPU-budget "
+                         "subsample; pass the SAME N for every model compared)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=None, help="first N records (smoke tests)")
     ap.add_argument("--out", default=None, help="write results JSON here")
     args = ap.parse_args()
 
     if args.task == "val-loss":
+        is_oblik = os.path.exists(args.model)
+        results = {}
         for lang in (["bn", "en"] if args.lang == "all" else [args.lang]):
             path = args.data or f"data/mixed/val_{lang}.txt"
-            loss = val_loss(args.model, args.tokenizer, path, lang, device=args.device)
+            if is_oblik:
+                loss = val_loss(args.model, args.tokenizer, path, lang,
+                                device=args.device, max_tokens=args.max_tokens)
+            else:
+                loss = val_loss_hf(args.model, path, device=args.device,
+                                   max_tokens=args.max_tokens)
             ppl = math.exp(loss)
-            print(f"{lang}: val_loss={loss:.4f} ppl={ppl:.2f}")
+            print(f"{lang}: val_loss={loss:.4f} ppl={ppl:.2f}", flush=True)
+            results[lang] = {"val_loss": loss, "ppl": ppl}
+        if args.out:
+            res = {"model": args.model, "task": "val-loss",
+                   "max_tokens": args.max_tokens, "device": args.device,
+                   "per_lang": results,
+                   "run_ts": __import__("datetime").datetime.now().astimezone()
+                   .isoformat(timespec="seconds")}
+            _emit(res, args.out)
         return
 
     if args.task == "belebele":

@@ -21,4 +21,4 @@ data/tokens/
 tokenizer/oblik-tokenizer/
 *.pt
 *.safetensors
-.venv/
+.venv/release/
