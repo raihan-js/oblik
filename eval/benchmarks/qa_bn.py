@@ -97,24 +97,39 @@ def main() -> None:
     if args.limit:
         questions = questions[:args.limit]
 
+    out = args.out or default_out(args.model)
+    ckpt = harness.ckpt_path_for(out)  # per-question resume (key "<max_new>:<i>")
     scorer = harness.make_scorer(args.model, device=args.device)
     per_q, em_hits, contains_hits, judge_hits = [], 0, 0, 0
     for i, q in enumerate(questions):
+        key = f"{args.max_new_tokens}:{i}"
+        if ckpt and key in ckpt.done:
+            rec = ckpt.done[key]["rec"]
+            per_q.append(rec)
+            em_hits += rec["em"]
+            contains_hits += rec["contains"]
+            judge_hits += rec["judge"] or 0
+            print(f"[{i + 1}/{len(questions)}] (resumed) em={rec['em']} "
+                  f"contains={rec['contains']} judge={rec['judge']}", flush=True)
+            continue
         prompt = f"প্রশ্ন: {q['question']}\nউত্তর:"
         hyp = scorer.generate(prompt, max_new_tokens=args.max_new_tokens).strip()
         gold_n, hyp_n = normalize(q["answer"]), normalize(hyp)
         em = int(gold_n == hyp_n)
         contains = int(bool(gold_n) and gold_n in hyp_n)
-        em_hits += em
-        contains_hits += contains
         judged = None
         if not args.no_judge:
             j = ask_judge(args.judge_model, q["question"], q["answer"], hyp)
             judged = j["verdict"]
-            judge_hits += judged or 0
-        per_q.append({"index": i, "question": q["question"], "gold": q["answer"],
-                      "category": q.get("category"), "hyp": hyp[:300],
-                      "em": em, "contains": contains, "judge": judged})
+        rec = {"index": i, "question": q["question"], "gold": q["answer"],
+               "category": q.get("category"), "hyp": hyp[:300],
+               "em": em, "contains": contains, "judge": judged}
+        per_q.append(rec)
+        if ckpt:
+            ckpt.append(key, rec=rec)
+        judge_hits += judged or 0
+        em_hits += em
+        contains_hits += contains
         print(f"[{i + 1}/{len(questions)}] em={em} contains={contains} judge={judged}",
               flush=True)
 
@@ -129,10 +144,8 @@ def main() -> None:
         "run_ts": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "per_question": per_q,
     }
-    harness._emit({k: v for k, v in res.items() if k != "per_question"},
-                  args.out or default_out(args.model))
+    harness._emit({k: v for k, v in res.items() if k != "per_question"}, out)
     # _emit only prints summary; write full results incl. per-question too
-    out = args.out or default_out(args.model)
     with open(out, "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=2)
 

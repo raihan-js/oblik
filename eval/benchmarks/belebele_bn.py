@@ -56,8 +56,10 @@ def main() -> None:
     path = args.data or os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                      "data", "belebele_ben_Beng.jsonl")
     records = harness.load_belebele(path)
+    out = args.out or default_out(args.model)
     scorer = harness.make_scorer(args.model, device=args.device)
-    res = harness.run_belebele(scorer, records, k=args.k, seed=args.seed, limit=args.limit)
+    res = harness.run_belebele(scorer, records, k=args.k, seed=args.seed,
+                               limit=args.limit, ckpt=harness.ckpt_path_for(out))
     res.update({
         "model": args.model,
         "task": "belebele",
@@ -71,7 +73,6 @@ def main() -> None:
         "run_ts": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
     })
 
-    out = args.out or default_out(args.model)
     harness._emit(res, out)
 
 

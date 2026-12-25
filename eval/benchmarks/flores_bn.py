@@ -6,19 +6,20 @@ translation, chrF against the reference. Same prompt template for Oblik and
 both baselines.
 
 Dataset: FLORES-200 dev split — facebook/flores on HF is GATED (one-time
-access approval required). Once approved, prepare the local file:
+access approval required; approved 2026-12-25, terms accepted on the HF
+account). The prepared local file (997 dev records) is already in place:
 
     python - <<'EOF'
     import json
     from datasets import load_dataset
-    ds = load_dataset("facebook/flores", "ben_Beng")  # after approval
+    # paired config: each row has the English source + the Bengali target
+    ds = load_dataset("facebook/flores", "ben_Beng-eng_Latn")
     with open("eval/benchmarks/data/flores_dev_ben.jsonl", "w") as f:
         for r in ds["dev"]:
-            f.write(json.dumps({"source": r["src_txt"], "target": r["tgt_txt"]},
+            f.write(json.dumps({"source": r["sentence_eng_Latn"],
+                                "target": r["sentence_ben_Beng"]},
                                ensure_ascii=False) + "\n")
     EOF
-
-Until then this script exits with a clear error (the harness checks the path).
 
 Usage:
     python eval/benchmarks/flores_bn.py --model release/oblik --device cuda
@@ -65,9 +66,11 @@ def main() -> None:
     with open(args.data, encoding="utf-8") as f:
         records = [json.loads(line) for line in f if line.strip()]
 
+    out = args.out or default_out(args.model)
     scorer = harness.make_scorer(args.model, device=args.device)
     res = harness.run_flores(scorer, records, k=args.k, seed=args.seed,
-                             limit=args.limit, max_new_tokens=args.max_new_tokens)
+                             limit=args.limit, max_new_tokens=args.max_new_tokens,
+                             ckpt=harness.ckpt_path_for(out))
     res.update({
         "model": args.model,
         "task": "flores",
@@ -79,7 +82,7 @@ def main() -> None:
         "limit": args.limit,
         "run_ts": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
     })
-    harness._emit(res, args.out or default_out(args.model))
+    harness._emit(res, out)
 
 
 if __name__ == "__main__":

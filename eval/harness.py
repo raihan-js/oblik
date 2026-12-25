@@ -233,18 +233,66 @@ def make_scorer(model_arg: str, device: str = "cpu"):
 
 
 # --------------------------------------------------------------------------
+# Resume support — append-only checkpoints (crash/reboot safe)
+# --------------------------------------------------------------------------
+
+class Checkpoint:
+    """Append-only JSONL checkpoint: keyed items survive a crash or reboot so
+    an interrupted eval resumes instead of restarting. Every eval item is
+    deterministic (fixed seed, greedy decode, temperature-0 judge), so the
+    final aggregate over {resumed + newly computed} items is identical to an
+    uninterrupted run. A torn last line (hard kill mid-write) is skipped and
+    recomputed."""
+
+    def __init__(self, path: str | None = None):
+        self.path = path
+        self.done: dict = {}
+        if path and os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        r = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    self.done[r["key"]] = r
+
+    def append(self, key, **fields) -> None:
+        if not self.path:
+            return
+        os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"key": key, **fields}, ensure_ascii=False) + "\n")
+
+
+def ckpt_path_for(out_path: str | None) -> Checkpoint | None:
+    """Checkpoint file alongside a results file: <dir>/ckpt/<basename>.jsonl."""
+    if not out_path:
+        return None
+    d = os.path.dirname(out_path)
+    return Checkpoint(os.path.join(d, "ckpt", os.path.basename(out_path) + ".jsonl"))
+
+
+# --------------------------------------------------------------------------
 # 1. Held-out val loss
 # --------------------------------------------------------------------------
 
 def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str,
              seq_len: int = 4096, device: str = "cpu",
-             max_tokens: int | None = None) -> float:
+             max_tokens: int | None = None, ckpt: Checkpoint | None = None) -> float:
     """Mean CE loss (nats/token) over a held-out file, per language bucket.
 
     max_tokens: evaluate only the FIRST N tokens of the file (CPU-budget
     subsample). The same N is passed for every model under comparison, so
     the comparison stays fair; the recorded value in results is the
     subsample's loss, never the full-file loss unless N is None.
+
+    ckpt: per-chunk checkpoint (key "<lang>:<seq_len>:<offset>") so a reboot
+    resumes mid-file; chunk contents depend only on the offset, and the sum
+    is order-stable, so resumed != uninterrupted is impossible (fp32 noise
+    aside, which is zero: stored per-chunk weighted sums are exact).
     """
     import torch
     from tokenizers import Tokenizer
@@ -261,22 +309,32 @@ def val_loss(model_path: str, tokenizer_path: str, data_path: str, lang: str,
     total_loss, total_tokens = 0.0, 0
     with torch.no_grad():
         for i in range(0, len(ids) - 1, seq_len):
+            key = f"{lang}:{seq_len}:{i}"
+            if ckpt and key in ckpt.done:
+                total_loss += ckpt.done[key]["loss_w"]
+                total_tokens += ckpt.done[key]["n"]
+                continue
             # model shifts internally (logits[:-1] vs labels[1:]), so pass the
             # SAME seq_len-token chunk as idx and labels; T must stay <= max_seq_len
             chunk = ids[i:i + seq_len]
             out = model(chunk.unsqueeze(0), labels=chunk.unsqueeze(0))
             n = (chunk.numel() - 1)
-            total_loss += out["lm_loss"].item() * n
+            loss_w = out["lm_loss"].item() * n
+            if ckpt:
+                ckpt.append(key, loss_w=loss_w, n=n)
+            total_loss += loss_w
             total_tokens += n
     return total_loss / max(total_tokens, 1)
 
 
 def val_loss_hf(model_id: str, data_path: str, seq_len: int = 4096,
-                device: str = "cpu", max_tokens: int | None = None) -> float:
+                device: str = "cpu", max_tokens: int | None = None,
+                lang: str = "", ckpt: Checkpoint | None = None) -> float:
     """Val-loss for a transformers hub model (baselines): same held-out text,
     same 4096-token chunking, model's OWN tokenizer (spec §7: identical
     harness, per-model tokenizer is intrinsic). HF CausalLM shifts labels
-    internally, so chunk-as-input-and-labels matches the Oblik path."""
+    internally, so chunk-as-input-and-labels matches the Oblik path.
+    `lang` + `ckpt`: per-chunk resume (key "<lang>:<seq_len>:<offset>")."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -293,10 +351,18 @@ def val_loss_hf(model_id: str, data_path: str, seq_len: int = 4096,
     total_loss, total_tokens = 0.0, 0
     with torch.no_grad():
         for i in range(0, len(ids) - 1, seq_len):
+            key = f"{lang}:{seq_len}:{i}"
+            if ckpt and key in ckpt.done:
+                total_loss += ckpt.done[key]["loss_w"]
+                total_tokens += ckpt.done[key]["n"]
+                continue
             chunk = ids[i:i + seq_len]
             out = model(chunk.unsqueeze(0), labels=chunk.unsqueeze(0))
             n = (chunk.numel() - 1)
-            total_loss += out.loss.item() * n
+            loss_w = out.loss.item() * n
+            if ckpt:
+                ckpt.append(key, loss_w=loss_w, n=n)
+            total_loss += loss_w
             total_tokens += n
     return total_loss / max(total_tokens, 1)
 
@@ -331,21 +397,27 @@ def load_belebele(path: str) -> list:
 
 
 def run_belebele(scorer, records: list, k: int = 5, seed: int = 42,
-                 limit: int | None = None) -> dict:
+                 limit: int | None = None, ckpt: Checkpoint | None = None) -> dict:
     """k-shot few-shot MC by answer-token scoring. Few-shot examples are
     sampled ONCE with a fixed seed (recorded in the result); a question that
     lands in its own example set is deterministically replaced. Score = sum
     of continuation log-probs (no length normalization; primary metric — the
-    mean variant is recorded alongside for reference)."""
+    mean variant is recorded alongside for reference).
+
+    ckpt: per-question checkpoint (key "<k>:<seed>:<index>"). Questions are
+    scored independently and the few-shot set is seed-deterministic, so a
+    resumed run is identical to an uninterrupted one."""
     n_all = len(records)
     rng = random.Random(seed)
     example_idx = rng.sample(range(n_all), min(k, n_all))  # sampled from FULL set
     eval_records = records[:limit] if limit else records
 
     per_q = []
-    correct = 0
-    correct_mean = 0
     for qi, rec in enumerate(eval_records):
+        key = f"{k}:{seed}:{qi}"
+        if ckpt and key in ckpt.done:
+            per_q.append(ckpt.done[key]["rec"])
+            continue
         ex = list(example_idx)
         if qi in ex:  # the question would see its own answer; replace it
             repl = next(i for i in range(n_all) if i != qi and i not in ex)
@@ -366,14 +438,17 @@ def run_belebele(scorer, records: list, k: int = 5, seed: int = 42,
         pred_mean = max(range(4), key=lambda j: mean_scores[j])
         hit = int(pred == gold)
         hit_mean = int(pred_mean == gold)
-        correct += hit
-        correct_mean += hit_mean
-        per_q.append({"question_number": rec.get("question_number"),
-                      "gold": gold + 1, "pred": pred + 1, "correct": hit,
-                      "pred_mean": pred_mean + 1, "correct_mean": hit_mean,
-                      "scores": [round(s, 4) for s in scores],
-                      "mean_scores": [round(s, 4) for s in mean_scores]})
+        entry = {"question_number": rec.get("question_number"),
+                 "gold": gold + 1, "pred": pred + 1, "correct": hit,
+                 "pred_mean": pred_mean + 1, "correct_mean": hit_mean,
+                 "scores": [round(s, 4) for s in scores],
+                 "mean_scores": [round(s, 4) for s in mean_scores]}
+        per_q.append(entry)
+        if ckpt:
+            ckpt.append(key, rec=entry)
     n = len(eval_records)
+    correct = sum(r["correct"] for r in per_q)
+    correct_mean = sum(r["correct_mean"] for r in per_q)
     return {"n": n, "accuracy": correct / max(n, 1),
             "mean_logprob_accuracy": correct_mean / max(n, 1),
             "per_question": per_q}
@@ -414,9 +489,12 @@ def _flores_pair(rec: dict):
 
 
 def run_flores(scorer, records: list, k: int = 3, seed: int = 42,
-               limit: int | None = None, max_new_tokens: int = 256) -> dict:
+               limit: int | None = None, max_new_tokens: int = 256,
+               ckpt: Checkpoint | None = None) -> dict:
     """en->bn few-shot translation, chrF against the reference. Same prompt
-    template for every model."""
+    template for every model. ckpt: per-item resume (key "<k>:<seed>:<index>");
+    items are independent, so resumed == uninterrupted (the stored "cw" is
+    the full-precision chrF used for the mean; per_q shows the rounded one)."""
     pairs_all = [_flores_pair(r) for r in records]
     n_all = len(pairs_all)
     rng = random.Random(seed)
@@ -432,6 +510,12 @@ def run_flores(scorer, records: list, k: int = 3, seed: int = 42,
 
     per_q, chrf_sum = [], 0.0
     for qi, (en, bn) in enumerate(pairs):
+        key = f"{k}:{seed}:{qi}"
+        if ckpt and key in ckpt.done:
+            done = ckpt.done[key]
+            per_q.append(done["rec"])
+            chrf_sum += done["cw"]
+            continue
         ex = list(example_idx)
         if qi in ex:
             repl = next(i for i in range(n_all) if i != qi and i not in ex)
@@ -440,7 +524,10 @@ def run_flores(scorer, records: list, k: int = 3, seed: int = 42,
         # generation can ramble past the translation; score the full output
         c = chrf(bn, hyp.strip())
         chrf_sum += c
-        per_q.append({"index": qi, "chrf": round(c, 4), "hyp": hyp.strip()[:300]})
+        entry = {"index": qi, "chrf": round(c, 4), "hyp": hyp.strip()[:300]}
+        per_q.append(entry)
+        if ckpt:
+            ckpt.append(key, rec=entry, cw=c)
     return {"n": len(pairs), "chrf": chrf_sum / max(len(pairs), 1), "per_question": per_q}
 
 
@@ -470,15 +557,17 @@ def main():
 
     if args.task == "val-loss":
         is_oblik = os.path.exists(args.model)
+        ckpt = ckpt_path_for(args.out)
         results = {}
         for lang in (["bn", "en"] if args.lang == "all" else [args.lang]):
             path = args.data or f"data/mixed/val_{lang}.txt"
             if is_oblik:
                 loss = val_loss(args.model, args.tokenizer, path, lang,
-                                device=args.device, max_tokens=args.max_tokens)
+                                device=args.device, max_tokens=args.max_tokens,
+                                ckpt=ckpt)
             else:
                 loss = val_loss_hf(args.model, path, device=args.device,
-                                   max_tokens=args.max_tokens)
+                                   max_tokens=args.max_tokens, lang=lang, ckpt=ckpt)
             ppl = math.exp(loss)
             print(f"{lang}: val_loss={loss:.4f} ppl={ppl:.2f}", flush=True)
             results[lang] = {"val_loss": loss, "ppl": ppl}
@@ -496,7 +585,8 @@ def main():
         path = args.data or os.path.join(_repo_root(), "eval", "benchmarks", "data",
                                          "belebele_ben_Beng.jsonl")
         scorer = make_scorer(args.model, device=args.device)
-        res = run_belebele(scorer, load_belebele(path), k=k, seed=args.seed, limit=args.limit)
+        res = run_belebele(scorer, load_belebele(path), k=k, seed=args.seed,
+                           limit=args.limit, ckpt=ckpt_path_for(args.out))
         res.update({"model": args.model, "task": "belebele", "k": k, "seed": args.seed,
                     "scoring": "sum continuation log-prob, no length norm",
                     "limit": args.limit})
@@ -513,7 +603,8 @@ def main():
         scorer = make_scorer(args.model, device=args.device)
         with open(path, encoding="utf-8") as f:
             records = [json.loads(line) for line in f if line.strip()]
-        res = run_flores(scorer, records, k=k, seed=args.seed, limit=args.limit)
+        res = run_flores(scorer, records, k=k, seed=args.seed, limit=args.limit,
+                         ckpt=ckpt_path_for(args.out))
         res.update({"model": args.model, "task": "flores", "k": k, "seed": args.seed,
                     "limit": args.limit})
         _emit(res, args.out)

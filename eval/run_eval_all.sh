@@ -2,10 +2,18 @@
 # Oblik v1 eval driver — all models x all tasks, per eval/benchmarks/README.md
 # (spec §7). One lane per model, 3 lanes in parallel (12 cores / OMP=4 each).
 #
-# Fixed protocol: seed 42, Belebele k=5, identical harness + prompt template
-# for Oblik and both baselines. val-loss subsample: first 1,000,000 tokens of
-# each held-out file (same N for every model; recorded in each results JSON).
-# FLORES is gated on HF dataset access — deliberately absent until approved.
+# Fixed protocol: seed 42, Belebele k=5, FLORES k=3, identical harness + prompt
+# template for Oblik and both baselines. val-loss subsample: first 1,000,000
+# tokens of each held-out file (same N for every model; recorded in each
+# results JSON).
+#
+# RESUME (added after the 2026-12-25 reboot cost a 3h lane restart):
+#   - every finished step is skipped when its --out file exists AND parses;
+#   - every step checkpoints per question/chunk to eval/results/ckpt/*.jsonl,
+#     so a partially-run step continues where it stopped (deterministic items
+#     => resumed results identical to uninterrupted ones);
+#   - the driver is run as a systemd user service (~/.config/systemd/user/
+#     oblik-eval.service, linger enabled) so a reboot resumes it at boot.
 #
 # Outputs: eval/results/2026-12-25-<model>-<task>.json  (MODEL_CARD filled
 # from these files only).
@@ -17,50 +25,45 @@ OUT=eval/results
 mkdir -p "$OUT"
 export OMP_NUM_THREADS=4
 
-run() {  # run <lane-log> <cmd...>
+run() {  # run <lane-log> <cmd...> — skips when the --out file is already done
   local log="$OUT/$1"; shift
+  local prev="" out=""
+  for a in "$@"; do [ "$prev" = "--out" ] && out="$a"; prev="$a"; done
+  if [ -n "$out" ] && [ -f "$out" ] \
+     && $PY -c "import json,sys; json.load(open(sys.argv[1]))" "$out" 2>/dev/null; then
+    echo "[driver $(date '+%F %T %z')] SKIP done: $out" >> "$log"
+    return 0
+  fi
   echo "[driver $(date '+%F %T %z')] START: $*" >> "$log"
   "$@" >> "$log" 2>&1
   local rc=$?
   echo "[driver $(date '+%F %T %z')] END rc=$rc: $*" >> "$log"
+  return $rc
 }
 
-# ---- Lane A: Oblik (released weights, release/oblik) ----
-(
-  run lane-oblik.log $PY eval/harness.py --model release/oblik \
+lane() {  # lane <log-slug> <model> <out-slug> — full task list; rc = #failed steps
+  local m=$1 model=$2 slug=$3 fails=0
+  run "lane-$m.log" $PY eval/harness.py --model "$model" \
     --task val-loss --lang all --max-tokens 1000000 --device cpu \
-    --out $OUT/$DATE-oblik-valloss.json
-  run lane-oblik.log $PY eval/benchmarks/belebele_bn.py --model release/oblik \
-    --device cpu --out $OUT/$DATE-oblik-belebele.json
-  run lane-oblik.log $PY eval/benchmarks/qa_bn.py --model release/oblik \
-    --device cpu --out $OUT/$DATE-oblik-qa.json
-) &
+    --out "$OUT/$DATE-$slug-valloss.json" || fails=$((fails + 1))
+  run "lane-$m.log" $PY eval/benchmarks/belebele_bn.py --model "$model" \
+    --device cpu --out "$OUT/$DATE-$slug-belebele.json" || fails=$((fails + 1))
+  run "lane-$m.log" $PY eval/benchmarks/qa_bn.py --model "$model" \
+    --device cpu --out "$OUT/$DATE-$slug-qa.json" || fails=$((fails + 1))
+  run "lane-$m.log" $PY eval/benchmarks/flores_bn.py --model "$model" \
+    --device cpu --out "$OUT/$DATE-$slug-flores.json" || fails=$((fails + 1))
+  return $fails
+}
 
-# ---- Lane B: SmolLM2-360M base ----
-(
-  run lane-smol.log $PY eval/harness.py --model HuggingFaceTB/SmolLM2-360M \
-    --task val-loss --lang all --max-tokens 1000000 --device cpu \
-    --out $OUT/$DATE-smollm2-360m-valloss.json
-  run lane-smol.log $PY eval/benchmarks/belebele_bn.py \
-    --model HuggingFaceTB/SmolLM2-360M --device cpu \
-    --out $OUT/$DATE-smollm2-360m-belebele.json
-  run lane-smol.log $PY eval/benchmarks/qa_bn.py \
-    --model HuggingFaceTB/SmolLM2-360M --device cpu \
-    --out $OUT/$DATE-smollm2-360m-qa.json
-) &
+lane oblik release/oblik oblik & P1=$!
+lane smol HuggingFaceTB/SmolLM2-360M smollm2-360m & P2=$!
+lane qwen Qwen/Qwen3-0.6B qwen3-0.6b & P3=$!
 
-# ---- Lane C: Qwen3-0.6B base ----
-(
-  run lane-qwen.log $PY eval/harness.py --model Qwen/Qwen3-0.6B \
-    --task val-loss --lang all --max-tokens 1000000 --device cpu \
-    --out $OUT/$DATE-qwen3-0.6b-valloss.json
-  run lane-qwen.log $PY eval/benchmarks/belebele_bn.py \
-    --model Qwen/Qwen3-0.6B --device cpu \
-    --out $OUT/$DATE-qwen3-0.6b-belebele.json
-  run lane-qwen.log $PY eval/benchmarks/qa_bn.py \
-    --model Qwen/Qwen3-0.6B --device cpu \
-    --out $OUT/$DATE-qwen3-0.6b-qa.json
-) &
-
-wait
-echo "[driver $(date '+%F %T %z')] ALL LANES DONE" >> "$OUT/driver.log"
+rc1=0; rc2=0; rc3=0
+wait $P1 || rc1=$?
+wait $P2 || rc2=$?
+wait $P3 || rc3=$?
+echo "[driver $(date '+%F %T %z')] ALL LANES DONE failed_steps oblik=$rc1 smol=$rc2 qwen=$rc3" \
+  >> "$OUT/driver.log"
+[ $((rc1 + rc2 + rc3)) -gt 0 ] && exit 1
+exit 0
