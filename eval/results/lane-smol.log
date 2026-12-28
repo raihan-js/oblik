@@ -1,0 +1,423 @@
+[driver 2026-12-25 12:09:00 +0600] START: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (32132158 > 8192). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  16%|█▌        | 45/290 [00:00<00:00, 446.64it/s]Loading weights:  31%|███       | 90/290 [00:00<00:00, 342.98it/s]Loading weights:  43%|████▎     | 126/290 [00:00<00:00, 324.80it/s]Loading weights:  56%|█████▌    | 161/290 [00:00<00:00, 325.36it/s]Loading weights:  69%|██████▉   | 201/290 [00:00<00:00, 348.33it/s]Loading weights:  82%|████████▏ | 237/290 [00:00<00:00, 325.03it/s]Loading weights:  94%|█████████▍| 273/290 [00:00<00:00, 334.11it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 340.14it/s]
+[driver 2026-12-25 16:53:18 +0600] START: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (32132158 > 8192). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  12%|█▏        | 36/290 [00:00<00:00, 266.50it/s]Loading weights:  22%|██▏       | 63/290 [00:00<00:00, 234.17it/s]Loading weights:  30%|███       | 87/290 [00:00<00:00, 210.01it/s]Loading weights:  39%|███▊      | 112/290 [00:00<00:00, 216.42it/s]Loading weights:  51%|█████▏    | 149/290 [00:00<00:00, 246.35it/s]Loading weights:  63%|██████▎   | 183/290 [00:00<00:00, 272.89it/s]Loading weights:  78%|███████▊  | 225/290 [00:00<00:00, 312.39it/s]Loading weights:  89%|████████▊ | 257/290 [00:00<00:00, 287.96it/s]Loading weights: 100%|██████████| 290/290 [00:01<00:00, 275.95it/s]
+[driver 2026-12-25 18:46:46 +0600] START: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'HuggingFaceTB/SmolLM2-360M'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 4s [Retry 3/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 8s [Retry 4/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 8s [Retry 5/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 2s [Retry 2/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 4s [Retry 3/5].
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (32132158 > 8192). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<00:34,  8.36it/s]Loading weights:  20%|██        | 58/290 [00:00<00:00, 311.25it/s]Loading weights:  32%|███▏      | 94/290 [00:00<00:00, 324.24it/s]Loading weights:  47%|████▋     | 136/290 [00:00<00:00, 360.33it/s]Loading weights:  61%|██████    | 176/290 [00:00<00:00, 360.13it/s]Loading weights:  73%|███████▎  | 213/290 [00:00<00:00, 346.61it/s]Loading weights:  86%|████████▌ | 249/290 [00:00<00:00, 346.81it/s]Loading weights:  98%|█████████▊| 284/290 [00:00<00:00, 331.26it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 331.44it/s]
+[driver 2026-12-25 18:52:01 +0600] START: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'HuggingFaceTB/SmolLM2-360M'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+[driver 2026-12-25 18:52:44 +0600] END rc=139: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+[driver 2026-12-25 18:52:44 +0600] START: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-belebele.json
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  17%|█▋        | 49/290 [00:00<00:00, 441.10it/s]Loading weights:  32%|███▏      | 94/290 [00:00<00:00, 205.23it/s]Loading weights:  42%|████▏     | 121/290 [00:00<00:00, 193.74it/s]Loading weights:  50%|████▉     | 144/290 [00:00<00:00, 194.07it/s]Loading weights:  57%|█████▋    | 166/290 [00:00<00:00, 177.47it/s]Loading weights:  64%|██████▍   | 185/290 [00:00<00:00, 175.69it/s]Loading weights:  75%|███████▌  | 218/290 [00:01<00:00, 211.85it/s]Loading weights:  83%|████████▎ | 241/290 [00:01<00:00, 198.14it/s]Loading weights:  91%|█████████▏| 265/290 [00:01<00:00, 202.35it/s]Loading weights: 100%|██████████| 290/290 [00:01<00:00, 205.87it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+[driver 2026-12-25 19:26:40 +0600] START: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'HuggingFaceTB/SmolLM2-360M'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 4s [Retry 3/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 8s [Retry 4/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 8s [Retry 5/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 2s [Retry 2/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 4s [Retry 3/5].
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (32132158 > 8192). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  17%|█▋        | 48/290 [00:00<00:00, 472.05it/s]Loading weights:  35%|███▌      | 102/290 [00:00<00:00, 503.16it/s]Loading weights:  63%|██████▎   | 183/290 [00:00<00:00, 625.77it/s]Loading weights:  87%|████████▋ | 252/290 [00:00<00:00, 642.60it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 589.17it/s]
+bn: val_loss=0.9941 ppl=2.70
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (7000398 > 8192). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  12%|█▏        | 35/290 [00:00<00:00, 338.36it/s]Loading weights:  24%|██▍       | 69/290 [00:00<00:00, 296.19it/s]Loading weights:  36%|███▌      | 104/290 [00:00<00:00, 318.59it/s]Loading weights:  49%|████▉     | 142/290 [00:00<00:00, 337.79it/s]Loading weights:  61%|██████    | 177/290 [00:00<00:00, 322.62it/s]Loading weights:  72%|███████▏  | 210/290 [00:00<00:00, 267.13it/s]Loading weights:  82%|████████▏ | 239/290 [00:00<00:00, 248.95it/s]Loading weights:  94%|█████████▍| 274/290 [00:00<00:00, 275.27it/s]Loading weights: 100%|██████████| 290/290 [00:01<00:00, 279.06it/s]
+[driver 2026-12-25 21:54:11 +0600] START: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (32132158 > 8192). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:18,  3.66it/s]Loading weights:  28%|██▊       | 81/290 [00:00<00:00, 268.09it/s]Loading weights:  43%|████▎     | 124/290 [00:00<00:00, 261.23it/s]Loading weights:  55%|█████▍    | 159/290 [00:00<00:00, 263.11it/s]Loading weights:  66%|██████▌   | 191/290 [00:00<00:00, 277.11it/s]Loading weights:  77%|███████▋  | 223/290 [00:00<00:00, 270.17it/s]Loading weights:  88%|████████▊ | 255/290 [00:01<00:00, 270.28it/s]Loading weights:  99%|█████████▉| 287/290 [00:01<00:00, 283.54it/s]Loading weights: 100%|██████████| 290/290 [00:01<00:00, 256.65it/s]
+bn: val_loss=0.9941 ppl=2.70
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (7000398 > 8192). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  20%|██        | 59/290 [00:00<00:00, 446.43it/s]Loading weights:  41%|████      | 118/290 [00:00<00:00, 509.08it/s]Loading weights:  59%|█████▊    | 170/290 [00:00<00:00, 462.46it/s]Loading weights:  75%|███████▍  | 217/290 [00:00<00:00, 435.11it/s]Loading weights:  91%|█████████ | 264/290 [00:00<00:00, 439.50it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 442.07it/s]
+en: val_loss=2.0849 ppl=8.04
+{
+  "model": "HuggingFaceTB/SmolLM2-360M",
+  "task": "val-loss",
+  "max_tokens": 1000000,
+  "device": "cpu",
+  "per_lang": {
+    "bn": {
+      "val_loss": 0.9941048032947076,
+      "ppl": 2.702304164389227
+    },
+    "en": {
+      "val_loss": 2.084936931000658,
+      "ppl": 8.044084133361967
+    }
+  },
+  "run_ts": "2026-12-26T01:28:57+06:00"
+}
+[harness] results written to eval/results/2026-12-25-smollm2-360m-valloss.json
+[driver 2026-12-26 01:29:05 +0600] END rc=0: .venv/bin/python3 eval/harness.py --model HuggingFaceTB/SmolLM2-360M --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-smollm2-360m-valloss.json
+[driver 2026-12-26 01:29:05 +0600] START: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-belebele.json
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  15%|█▌        | 44/290 [00:00<00:00, 415.97it/s]Loading weights:  30%|██▉       | 86/290 [00:00<00:00, 340.20it/s]Loading weights:  50%|████▉     | 144/290 [00:00<00:00, 425.60it/s]Loading weights:  69%|██████▉   | 200/290 [00:00<00:00, 471.25it/s]Loading weights:  88%|████████▊ | 256/290 [00:00<00:00, 492.72it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 455.17it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (8441 > 8192). Running this sequence through the model will result in indexing errors
+[driver 2026-12-26 06:36:33 +0600] END rc=139: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-belebele.json
+[driver 2026-12-26 06:36:33 +0600] START: .venv/bin/python3 eval/benchmarks/qa_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-qa.json
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  19%|█▉        | 56/290 [00:00<00:00, 535.28it/s]Loading weights:  38%|███▊      | 110/290 [00:00<00:00, 441.80it/s]Loading weights:  54%|█████▍    | 158/290 [00:00<00:00, 447.93it/s]Loading weights:  76%|███████▌  | 219/290 [00:00<00:00, 500.55it/s]Loading weights:  93%|█████████▎| 270/290 [00:00<00:00, 461.75it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 465.40it/s]
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+[1/237] em=0 contains=0 judge=0
+[2/237] em=0 contains=0 judge=0
+[3/237] em=0 contains=0 judge=0
+[4/237] em=0 contains=0 judge=0
+[5/237] em=0 contains=0 judge=0
+[6/237] em=0 contains=0 judge=0
+[7/237] em=0 contains=0 judge=0
+[8/237] em=0 contains=0 judge=0
+[9/237] em=0 contains=0 judge=0
+[10/237] em=0 contains=1 judge=0
+[11/237] em=0 contains=0 judge=0
+[12/237] em=0 contains=0 judge=0
+[13/237] em=0 contains=0 judge=0
+[14/237] em=0 contains=0 judge=0
+[15/237] em=0 contains=0 judge=0
+[16/237] em=0 contains=0 judge=0
+[17/237] em=0 contains=0 judge=0
+[18/237] em=0 contains=0 judge=0
+[19/237] em=0 contains=0 judge=0
+[20/237] em=0 contains=0 judge=0
+[21/237] em=0 contains=0 judge=0
+[22/237] em=0 contains=0 judge=0
+[23/237] em=0 contains=0 judge=0
+[24/237] em=0 contains=0 judge=0
+[25/237] em=0 contains=0 judge=0
+[26/237] em=0 contains=0 judge=0
+[27/237] em=0 contains=0 judge=0
+[28/237] em=0 contains=0 judge=0
+[29/237] em=0 contains=0 judge=0
+[30/237] em=0 contains=0 judge=0
+[31/237] em=0 contains=0 judge=0
+[32/237] em=0 contains=0 judge=0
+[33/237] em=0 contains=0 judge=0
+[34/237] em=0 contains=0 judge=0
+[35/237] em=0 contains=0 judge=0
+[36/237] em=0 contains=0 judge=0
+[37/237] em=0 contains=0 judge=0
+[38/237] em=0 contains=0 judge=0
+[39/237] em=0 contains=0 judge=0
+[40/237] em=0 contains=0 judge=0
+[41/237] em=0 contains=0 judge=0
+[42/237] em=0 contains=0 judge=0
+[43/237] em=0 contains=0 judge=0
+[44/237] em=0 contains=0 judge=0
+[45/237] em=0 contains=0 judge=0
+[46/237] em=0 contains=0 judge=0
+[47/237] em=0 contains=0 judge=0
+[48/237] em=0 contains=0 judge=0
+[49/237] em=0 contains=0 judge=0
+[50/237] em=0 contains=0 judge=0
+[51/237] em=0 contains=0 judge=0
+[52/237] em=0 contains=0 judge=0
+[53/237] em=0 contains=0 judge=0
+[54/237] em=0 contains=0 judge=0
+[55/237] em=0 contains=0 judge=0
+[56/237] em=0 contains=0 judge=0
+[57/237] em=0 contains=0 judge=0
+[58/237] em=0 contains=0 judge=0
+[59/237] em=0 contains=0 judge=0
+[60/237] em=0 contains=0 judge=0
+[61/237] em=0 contains=0 judge=0
+[62/237] em=0 contains=0 judge=0
+[63/237] em=0 contains=0 judge=0
+[64/237] em=0 contains=0 judge=0
+[65/237] em=0 contains=0 judge=0
+[66/237] em=0 contains=0 judge=0
+[67/237] em=0 contains=0 judge=0
+[68/237] em=0 contains=0 judge=0
+[69/237] em=0 contains=0 judge=0
+[70/237] em=0 contains=0 judge=0
+[71/237] em=0 contains=0 judge=0
+[72/237] em=0 contains=0 judge=0
+[73/237] em=0 contains=0 judge=0
+[74/237] em=0 contains=0 judge=0
+[75/237] em=0 contains=0 judge=0
+[76/237] em=0 contains=0 judge=0
+[77/237] em=0 contains=0 judge=0
+[78/237] em=0 contains=0 judge=0
+[79/237] em=0 contains=0 judge=0
+[80/237] em=0 contains=0 judge=0
+[81/237] em=0 contains=0 judge=0
+[82/237] em=0 contains=0 judge=0
+[83/237] em=0 contains=0 judge=0
+[84/237] em=0 contains=0 judge=0
+[85/237] em=0 contains=0 judge=0
+[86/237] em=0 contains=0 judge=0
+[87/237] em=0 contains=0 judge=0
+[88/237] em=0 contains=0 judge=0
+[89/237] em=0 contains=0 judge=0
+[90/237] em=0 contains=0 judge=0
+[91/237] em=0 contains=0 judge=0
+[92/237] em=0 contains=0 judge=0
+[93/237] em=0 contains=0 judge=0
+[94/237] em=0 contains=0 judge=0
+[95/237] em=0 contains=0 judge=0
+[96/237] em=0 contains=0 judge=0
+[97/237] em=0 contains=0 judge=0
+[98/237] em=0 contains=0 judge=0
+[99/237] em=0 contains=0 judge=0
+[100/237] em=0 contains=0 judge=0
+[101/237] em=0 contains=0 judge=0
+[102/237] em=0 contains=0 judge=0
+[103/237] em=0 contains=0 judge=0
+[104/237] em=0 contains=0 judge=0
+[105/237] em=0 contains=0 judge=0
+[106/237] em=0 contains=0 judge=0
+[107/237] em=0 contains=0 judge=0
+[108/237] em=0 contains=0 judge=0
+[109/237] em=0 contains=0 judge=0
+[110/237] em=0 contains=0 judge=0
+[111/237] em=0 contains=0 judge=0
+[112/237] em=0 contains=0 judge=0
+[113/237] em=0 contains=0 judge=0
+[114/237] em=0 contains=0 judge=0
+[115/237] em=0 contains=0 judge=0
+[116/237] em=0 contains=0 judge=0
+[117/237] em=0 contains=0 judge=0
+[118/237] em=0 contains=0 judge=0
+[119/237] em=0 contains=0 judge=0
+[120/237] em=0 contains=0 judge=0
+[121/237] em=0 contains=0 judge=0
+[122/237] em=0 contains=0 judge=0
+[123/237] em=0 contains=0 judge=0
+[124/237] em=0 contains=0 judge=0
+[125/237] em=0 contains=0 judge=0
+[126/237] em=0 contains=0 judge=0
+[127/237] em=0 contains=0 judge=0
+[128/237] em=0 contains=0 judge=0
+[129/237] em=0 contains=0 judge=0
+[130/237] em=0 contains=0 judge=0
+[131/237] em=0 contains=1 judge=0
+[132/237] em=0 contains=0 judge=0
+[133/237] em=0 contains=0 judge=0
+[134/237] em=0 contains=0 judge=0
+[135/237] em=0 contains=0 judge=0
+[136/237] em=0 contains=0 judge=0
+[137/237] em=0 contains=1 judge=1
+[138/237] em=0 contains=0 judge=0
+[139/237] em=0 contains=0 judge=0
+[140/237] em=0 contains=0 judge=0
+[141/237] em=0 contains=0 judge=0
+[142/237] em=0 contains=0 judge=0
+[143/237] em=0 contains=0 judge=0
+[144/237] em=0 contains=0 judge=0
+[145/237] em=0 contains=0 judge=0
+[146/237] em=0 contains=0 judge=0
+[147/237] em=0 contains=0 judge=0
+[148/237] em=0 contains=0 judge=0
+[149/237] em=0 contains=0 judge=0
+[150/237] em=0 contains=0 judge=0
+[151/237] em=0 contains=0 judge=0
+[152/237] em=0 contains=0 judge=0
+[153/237] em=0 contains=0 judge=0
+[154/237] em=0 contains=0 judge=0
+[155/237] em=0 contains=0 judge=0
+[156/237] em=0 contains=0 judge=0
+[157/237] em=0 contains=0 judge=0
+[158/237] em=0 contains=0 judge=0
+[159/237] em=0 contains=0 judge=0
+[160/237] em=0 contains=0 judge=0
+[161/237] em=0 contains=0 judge=0
+[162/237] em=0 contains=0 judge=0
+[163/237] em=0 contains=0 judge=0
+[164/237] em=0 contains=0 judge=0
+[165/237] em=0 contains=0 judge=0
+[166/237] em=0 contains=0 judge=0
+[167/237] em=0 contains=0 judge=0
+[168/237] em=0 contains=0 judge=0
+[169/237] em=0 contains=0 judge=0
+[170/237] em=0 contains=0 judge=0
+[171/237] em=0 contains=0 judge=0
+[172/237] em=0 contains=0 judge=0
+[173/237] em=0 contains=0 judge=0
+[174/237] em=0 contains=0 judge=0
+[175/237] em=0 contains=0 judge=0
+[176/237] em=0 contains=0 judge=0
+[177/237] em=0 contains=0 judge=0
+[178/237] em=0 contains=0 judge=0
+[179/237] em=0 contains=0 judge=0
+[180/237] em=0 contains=0 judge=0
+[181/237] em=0 contains=0 judge=0
+[182/237] em=0 contains=0 judge=0
+[183/237] em=0 contains=0 judge=0
+[184/237] em=0 contains=0 judge=0
+[185/237] em=0 contains=0 judge=0
+[186/237] em=0 contains=0 judge=0
+[187/237] em=0 contains=0 judge=0
+[188/237] em=0 contains=0 judge=0
+[189/237] em=0 contains=0 judge=0
+[190/237] em=0 contains=0 judge=0
+[191/237] em=0 contains=0 judge=0
+[192/237] em=0 contains=0 judge=0
+[193/237] em=0 contains=0 judge=0
+[194/237] em=0 contains=0 judge=0
+[195/237] em=0 contains=0 judge=0
+[196/237] em=0 contains=0 judge=0
+[197/237] em=0 contains=0 judge=0
+[198/237] em=0 contains=0 judge=0
+[199/237] em=0 contains=0 judge=0
+[200/237] em=0 contains=0 judge=0
+[201/237] em=0 contains=0 judge=0
+[202/237] em=0 contains=0 judge=0
+[203/237] em=0 contains=0 judge=0
+[204/237] em=0 contains=0 judge=0
+[205/237] em=0 contains=1 judge=0
+[206/237] em=0 contains=1 judge=0
+[207/237] em=0 contains=0 judge=0
+[208/237] em=0 contains=0 judge=0
+[209/237] em=0 contains=0 judge=0
+[210/237] em=0 contains=0 judge=0
+[211/237] em=0 contains=0 judge=0
+[212/237] em=0 contains=0 judge=0
+[213/237] em=0 contains=1 judge=0
+[214/237] em=0 contains=0 judge=0
+[215/237] em=0 contains=0 judge=0
+[216/237] em=0 contains=0 judge=0
+[217/237] em=0 contains=0 judge=0
+[218/237] em=0 contains=0 judge=0
+[219/237] em=0 contains=0 judge=0
+[220/237] em=0 contains=1 judge=0
+[221/237] em=0 contains=0 judge=0
+[222/237] em=0 contains=0 judge=0
+[223/237] em=0 contains=1 judge=0
+[224/237] em=0 contains=0 judge=0
+[225/237] em=0 contains=0 judge=0
+[226/237] em=0 contains=0 judge=0
+[227/237] em=0 contains=0 judge=0
+[228/237] em=0 contains=0 judge=0
+[229/237] em=0 contains=0 judge=0
+[230/237] em=0 contains=0 judge=0
+[231/237] em=0 contains=0 judge=0
+[232/237] em=0 contains=0 judge=0
+[233/237] em=0 contains=0 judge=0
+[234/237] em=0 contains=0 judge=0
+[235/237] em=0 contains=0 judge=0
+[236/237] em=0 contains=0 judge=0
+[237/237] em=0 contains=0 judge=0
+{
+  "model": "HuggingFaceTB/SmolLM2-360M",
+  "task": "qa",
+  "n": 237,
+  "em": 0.0,
+  "contains": 0.03375527426160337,
+  "judge_accuracy": 0.004219409282700422,
+  "judge_model": "qwen4-35b-a3b-abliterated",
+  "device": "cpu",
+  "limit": null,
+  "run_ts": "2026-12-26T08:07:58+06:00"
+}
+[harness] results written to eval/results/2026-12-25-smollm2-360m-qa.json
+[driver 2026-12-26 08:08:00 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/qa_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-qa.json
+[driver 2026-12-26 08:08:00 +0600] START: .venv/bin/python3 eval/benchmarks/flores_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-flores.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'HuggingFaceTB/SmolLM2-360M'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 4s [Retry 3/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 8s [Retry 4/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 8s [Retry 5/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 2s [Retry 2/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 4s [Retry 3/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 8s [Retry 4/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Retrying in 8s [Retry 5/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'HuggingFaceTB/SmolLM2-360M'.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  24%|██▍       | 69/290 [00:00<00:00, 672.39it/s]Loading weights:  52%|█████▏    | 150/290 [00:00<00:00, 750.33it/s]Loading weights:  78%|███████▊  | 226/290 [00:00<00:00, 718.30it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 703.60it/s]
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+[driver 2026-12-26 14:22:17 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-valloss.json
+[driver 2026-12-26 14:22:17 +0600] START: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-belebele.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'HuggingFaceTB/SmolLM2-360M'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  19%|█▉        | 56/290 [00:00<00:00, 557.72it/s]Loading weights:  39%|███▊      | 112/290 [00:00<00:00, 527.34it/s]Loading weights:  68%|██████▊   | 198/290 [00:00<00:00, 671.99it/s]Loading weights:  92%|█████████▏| 266/290 [00:00<00:00, 618.50it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 607.84it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (8789 > 8192). Running this sequence through the model will result in indexing errors
+{
+  "n": 900,
+  "accuracy": 0.23222222222222222,
+  "mean_logprob_accuracy": 0.24,
+  "model": "HuggingFaceTB/SmolLM2-360M",
+  "task": "belebele",
+  "dataset": "data/belebele_ben_Beng.jsonl",
+  "dataset_license": "CC-BY-SA-4.0 (Facebook Belebele)",
+  "k": 5,
+  "seed": 42,
+  "device": "cpu",
+  "scoring": "sum of continuation log-probs, no length normalization",
+  "limit": null,
+  "run_ts": "2026-12-26T19:56:15+06:00"
+}
+[harness] results written to eval/results/2026-12-25-smollm2-360m-belebele.json
+[driver 2026-12-26 19:56:21 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-belebele.json
+[driver 2026-12-26 19:56:21 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-qa.json
+[driver 2026-12-26 19:56:21 +0600] START: .venv/bin/python3 eval/benchmarks/flores_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-flores.json
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:  17%|█▋        | 48/290 [00:00<00:00, 446.93it/s]Loading weights:  32%|███▏      | 94/290 [00:00<00:00, 430.05it/s]Loading weights:  57%|█████▋    | 165/290 [00:00<00:00, 549.58it/s]Loading weights:  77%|███████▋  | 224/290 [00:00<00:00, 564.33it/s]Loading weights:  97%|█████████▋| 281/290 [00:00<00:00, 509.50it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 509.48it/s]
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+{
+  "n": 997,
+  "chrf": 0.002945773130243609,
+  "model": "HuggingFaceTB/SmolLM2-360M",
+  "task": "flores",
+  "dataset": "data/flores_dev_ben.jsonl",
+  "dataset_license": "CC-BY-SA-4.0 (FLORES-200; gated)",
+  "k": 3,
+  "seed": 42,
+  "device": "cpu",
+  "limit": null,
+  "run_ts": "2026-12-27T18:30:28+06:00"
+}
+[harness] results written to eval/results/2026-12-25-smollm2-360m-flores.json
+[driver 2026-12-27 18:30:34 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/flores_bn.py --model HuggingFaceTB/SmolLM2-360M --device cpu --out eval/results/2026-12-25-smollm2-360m-flores.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-valloss.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-belebele.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-qa.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-flores.json

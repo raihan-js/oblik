@@ -1,0 +1,367 @@
+[driver 2026-12-25 12:09:00 +0600] START: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (18748883 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<00:45,  6.85it/s]Loading weights:  20%|█▉        | 61/311 [00:00<00:00, 297.50it/s]Loading weights:  33%|███▎      | 103/311 [00:00<00:00, 347.43it/s]Loading weights:  46%|████▌     | 142/311 [00:00<00:00, 332.11it/s]Loading weights:  57%|█████▋    | 178/311 [00:00<00:00, 337.55it/s]Loading weights:  69%|██████▉   | 214/311 [00:00<00:00, 189.36it/s]Loading weights:  77%|███████▋  | 241/311 [00:01<00:00, 156.85it/s]Loading weights:  85%|████████▍ | 263/311 [00:01<00:00, 147.75it/s]Loading weights:  92%|█████████▏| 285/311 [00:01<00:00, 159.67it/s]Loading weights:  98%|█████████▊| 305/311 [00:01<00:00, 154.82it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 189.35it/s]
+[driver 2026-12-25 16:53:18 +0600] START: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (18748883 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<03:47,  1.36it/s]Loading weights:  37%|███▋      | 114/311 [00:00<00:01, 184.30it/s]Loading weights:  58%|█████▊    | 179/311 [00:01<00:00, 190.33it/s]Loading weights:  72%|███████▏  | 224/311 [00:01<00:00, 146.96it/s]Loading weights:  82%|████████▏ | 255/311 [00:01<00:00, 156.35it/s]Loading weights:  91%|█████████ | 282/311 [00:01<00:00, 161.99it/s]Loading weights:  98%|█████████▊| 306/311 [00:02<00:00, 173.90it/s]Loading weights: 100%|██████████| 311/311 [00:02<00:00, 152.14it/s]
+[driver 2026-12-25 18:46:46 +0600] START: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'Qwen/Qwen3-0.6B'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (18748883 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<04:07,  1.25it/s]Loading weights:  44%|████▍     | 137/311 [00:00<00:00, 206.82it/s]Loading weights:  69%|██████▉   | 216/311 [00:01<00:00, 279.65it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 267.48it/s]
+[driver 2026-12-25 18:52:01 +0600] START: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'Qwen/Qwen3-0.6B'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (18748883 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<04:03,  1.27it/s]Loading weights:   1%|          | 2/311 [00:00<02:02,  2.51it/s]Loading weights:  47%|████▋     | 147/311 [00:01<00:00, 242.89it/s]Loading weights:  64%|██████▍   | 199/311 [00:01<00:00, 228.87it/s]Loading weights:  77%|███████▋  | 239/311 [00:01<00:00, 246.42it/s]Loading weights:  89%|████████▊ | 276/311 [00:01<00:00, 248.61it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 190.87it/s]
+[transformers] The tied weights mapping and config for this model specifies to tie model.embed_tokens.weight to lm_head.weight, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
+[driver 2026-12-25 19:26:40 +0600] START: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'Qwen/Qwen3-0.6B'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (18748883 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<03:41,  1.40it/s]Loading weights:  46%|████▋     | 144/311 [00:00<00:00, 239.07it/s]Loading weights:  73%|███████▎  | 228/311 [00:00<00:00, 313.82it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 290.47it/s]
+[driver 2026-12-25 21:54:11 +0600] START: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (18748883 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<04:46,  1.08it/s]Loading weights:   1%|          | 2/311 [00:01<02:39,  1.93it/s]Loading weights:  41%|████      | 127/311 [00:01<00:01, 168.53it/s]Loading weights:  55%|█████▍    | 170/311 [00:01<00:00, 166.18it/s]Loading weights:  65%|██████▌   | 203/311 [00:01<00:00, 183.20it/s]Loading weights:  75%|███████▍  | 233/311 [00:01<00:00, 202.88it/s]Loading weights:  88%|████████▊ | 274/311 [00:01<00:00, 243.77it/s]Loading weights:  99%|█████████▉| 308/311 [00:02<00:00, 255.15it/s]Loading weights: 100%|██████████| 311/311 [00:02<00:00, 154.96it/s]
+[driver 2026-12-25 22:00:18 +0600] END rc=137: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+[driver 2026-12-25 22:00:18 +0600] START: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model Qwen/Qwen3-0.6B --device cpu --out eval/results/2026-12-25-qwen3-0.6b-belebele.json
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<03:44,  1.38it/s]Loading weights:  44%|████▍     | 137/311 [00:00<00:00, 220.08it/s]Loading weights:  67%|██████▋   | 208/311 [00:01<00:00, 243.71it/s]Loading weights:  84%|████████▎ | 260/311 [00:01<00:00, 253.42it/s]Loading weights:  97%|█████████▋| 303/311 [00:01<00:00, 271.28it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 221.12it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+[driver 2026-12-26 14:22:17 +0600] START: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+Could not reach the Hub ([Errno -3] Temporary failure in name resolution). Using cached commit hash for 'Qwen/Qwen3-0.6B'.
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+'[Errno -3] Temporary failure in name resolution' thrown while requesting GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates
+Retrying in 4s [Retry 3/5].
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (18748883 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<04:03,  1.27it/s]Loading weights:  41%|████      | 126/311 [00:00<00:00, 192.71it/s]Loading weights:  64%|██████▍   | 199/311 [00:01<00:00, 228.94it/s]Loading weights:  81%|████████  | 252/311 [00:01<00:00, 259.33it/s]Loading weights:  96%|█████████▌| 299/311 [00:01<00:00, 221.42it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 194.17it/s]
+bn: val_loss=1.4184 ppl=4.13
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (6222067 > 131072). Running this sequence through the model will result in indexing errors
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<04:26,  1.16it/s]Loading weights:  44%|████▍     | 137/311 [00:00<00:00, 192.70it/s]Loading weights:  68%|██████▊   | 212/311 [00:01<00:00, 220.37it/s]Loading weights:  85%|████████▌ | 265/311 [00:01<00:00, 241.25it/s]Loading weights:  99%|█████████▉| 309/311 [00:01<00:00, 268.74it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 203.15it/s]
+en: val_loss=2.4268 ppl=11.32
+{
+  "model": "Qwen/Qwen3-0.6B",
+  "task": "val-loss",
+  "max_tokens": 1000000,
+  "device": "cpu",
+  "per_lang": {
+    "bn": {
+      "val_loss": 1.4184179913356683,
+      "ppl": 4.130580654232558
+    },
+    "en": {
+      "val_loss": 2.4267942795963218,
+      "ppl": 11.3225269832264
+    }
+  },
+  "run_ts": "2026-12-26T19:57:48+06:00"
+}
+[harness] results written to eval/results/2026-12-25-qwen3-0.6b-valloss.json
+[driver 2026-12-26 19:57:55 +0600] END rc=0: .venv/bin/python3 eval/harness.py --model Qwen/Qwen3-0.6B --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-qwen3-0.6b-valloss.json
+[driver 2026-12-26 19:57:55 +0600] START: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model Qwen/Qwen3-0.6B --device cpu --out eval/results/2026-12-25-qwen3-0.6b-belebele.json
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<03:45,  1.37it/s]Loading weights:  44%|████▍     | 137/311 [00:00<00:00, 224.38it/s]Loading weights:  70%|███████   | 218/311 [00:00<00:00, 295.43it/s]Loading weights:  93%|█████████▎| 290/311 [00:01<00:00, 371.88it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 275.29it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{
+  "n": 900,
+  "accuracy": 0.2788888888888889,
+  "mean_logprob_accuracy": 0.29,
+  "model": "Qwen/Qwen3-0.6B",
+  "task": "belebele",
+  "dataset": "data/belebele_ben_Beng.jsonl",
+  "dataset_license": "CC-BY-SA-4.0 (Facebook Belebele)",
+  "k": 5,
+  "seed": 42,
+  "device": "cpu",
+  "scoring": "sum of continuation log-probs, no length normalization",
+  "limit": null,
+  "run_ts": "2026-12-27T01:02:51+06:00"
+}
+[harness] results written to eval/results/2026-12-25-qwen3-0.6b-belebele.json
+[driver 2026-12-27 01:02:58 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model Qwen/Qwen3-0.6B --device cpu --out eval/results/2026-12-25-qwen3-0.6b-belebele.json
+[driver 2026-12-27 01:02:58 +0600] START: .venv/bin/python3 eval/benchmarks/qa_bn.py --model Qwen/Qwen3-0.6B --device cpu --out eval/results/2026-12-25-qwen3-0.6b-qa.json
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<04:27,  1.16it/s]Loading weights:  44%|████▎     | 136/311 [00:00<00:00, 190.95it/s]Loading weights:  68%|██████▊   | 211/311 [00:01<00:00, 238.21it/s]Loading weights:  86%|████████▋ | 269/311 [00:01<00:00, 294.36it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 229.71it/s]
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+[1/237] em=0 contains=0 judge=0
+[2/237] em=0 contains=0 judge=0
+[3/237] em=0 contains=0 judge=0
+[4/237] em=0 contains=0 judge=0
+[5/237] em=0 contains=0 judge=0
+[6/237] em=0 contains=0 judge=0
+[7/237] em=0 contains=0 judge=0
+[8/237] em=0 contains=0 judge=0
+[9/237] em=0 contains=0 judge=0
+[10/237] em=0 contains=1 judge=None
+[11/237] em=0 contains=0 judge=None
+[12/237] em=0 contains=0 judge=None
+[13/237] em=0 contains=0 judge=None
+[14/237] em=0 contains=0 judge=None
+[15/237] em=0 contains=0 judge=None
+[16/237] em=0 contains=0 judge=None
+[17/237] em=0 contains=0 judge=None
+[18/237] em=0 contains=0 judge=None
+[19/237] em=0 contains=0 judge=None
+[20/237] em=0 contains=0 judge=0
+[21/237] em=0 contains=0 judge=None
+[22/237] em=0 contains=0 judge=None
+[23/237] em=0 contains=0 judge=None
+[24/237] em=0 contains=0 judge=None
+[25/237] em=0 contains=0 judge=0
+[26/237] em=0 contains=0 judge=0
+[27/237] em=0 contains=0 judge=None
+[28/237] em=0 contains=0 judge=None
+[29/237] em=0 contains=0 judge=0
+[30/237] em=0 contains=0 judge=0
+[31/237] em=0 contains=0 judge=None
+[32/237] em=0 contains=0 judge=None
+[33/237] em=0 contains=0 judge=None
+[34/237] em=0 contains=0 judge=0
+[35/237] em=0 contains=0 judge=0
+[36/237] em=0 contains=0 judge=None
+[37/237] em=0 contains=0 judge=0
+[38/237] em=0 contains=0 judge=None
+[39/237] em=0 contains=0 judge=None
+[40/237] em=0 contains=0 judge=None
+[41/237] em=0 contains=0 judge=None
+[42/237] em=0 contains=0 judge=0
+[43/237] em=0 contains=0 judge=None
+[44/237] em=0 contains=0 judge=None
+[45/237] em=0 contains=0 judge=None
+[46/237] em=0 contains=0 judge=0
+[47/237] em=0 contains=0 judge=0
+[48/237] em=0 contains=0 judge=0
+[49/237] em=0 contains=0 judge=0
+[50/237] em=0 contains=0 judge=0
+[51/237] em=0 contains=0 judge=0
+[52/237] em=0 contains=0 judge=0
+[53/237] em=0 contains=0 judge=0
+[54/237] em=0 contains=0 judge=0
+[55/237] em=0 contains=0 judge=None
+[56/237] em=0 contains=0 judge=0
+[57/237] em=0 contains=0 judge=0
+[58/237] em=0 contains=0 judge=0
+[59/237] em=0 contains=0 judge=0
+[60/237] em=0 contains=0 judge=0
+[61/237] em=0 contains=0 judge=0
+[62/237] em=0 contains=0 judge=0
+[63/237] em=0 contains=0 judge=0
+[64/237] em=0 contains=0 judge=0
+[65/237] em=0 contains=0 judge=0
+[66/237] em=0 contains=0 judge=0
+[67/237] em=0 contains=0 judge=0
+[68/237] em=0 contains=0 judge=0
+[69/237] em=0 contains=0 judge=0
+[70/237] em=0 contains=0 judge=0
+[71/237] em=0 contains=0 judge=0
+[72/237] em=0 contains=0 judge=0
+[73/237] em=0 contains=0 judge=0
+[74/237] em=0 contains=0 judge=0
+[75/237] em=0 contains=0 judge=0
+[76/237] em=0 contains=0 judge=0
+[77/237] em=0 contains=0 judge=0
+[78/237] em=0 contains=0 judge=0
+[79/237] em=0 contains=0 judge=None
+[80/237] em=0 contains=0 judge=None
+[81/237] em=0 contains=0 judge=None
+[82/237] em=0 contains=0 judge=None
+[83/237] em=0 contains=0 judge=None
+[84/237] em=0 contains=0 judge=None
+[85/237] em=0 contains=0 judge=None
+[86/237] em=0 contains=0 judge=0
+[87/237] em=0 contains=0 judge=0
+[88/237] em=0 contains=0 judge=0
+[89/237] em=0 contains=0 judge=0
+[90/237] em=0 contains=0 judge=0
+[91/237] em=0 contains=0 judge=0
+[92/237] em=0 contains=0 judge=0
+[93/237] em=0 contains=0 judge=0
+[94/237] em=0 contains=0 judge=0
+[95/237] em=0 contains=0 judge=0
+[96/237] em=0 contains=0 judge=0
+[97/237] em=0 contains=0 judge=0
+[98/237] em=0 contains=0 judge=0
+[99/237] em=0 contains=0 judge=0
+[100/237] em=0 contains=0 judge=0
+[101/237] em=0 contains=0 judge=0
+[102/237] em=0 contains=0 judge=0
+[103/237] em=0 contains=0 judge=0
+[104/237] em=0 contains=0 judge=0
+[105/237] em=0 contains=0 judge=0
+[106/237] em=0 contains=0 judge=0
+[107/237] em=0 contains=0 judge=0
+[108/237] em=0 contains=0 judge=0
+[109/237] em=0 contains=0 judge=0
+[110/237] em=0 contains=0 judge=0
+[111/237] em=0 contains=0 judge=0
+[112/237] em=0 contains=0 judge=0
+[113/237] em=0 contains=0 judge=0
+[114/237] em=0 contains=0 judge=0
+[115/237] em=0 contains=0 judge=0
+[116/237] em=0 contains=0 judge=0
+[117/237] em=0 contains=0 judge=None
+[118/237] em=0 contains=0 judge=None
+[119/237] em=0 contains=0 judge=None
+[120/237] em=0 contains=0 judge=None
+[121/237] em=0 contains=0 judge=0
+[122/237] em=0 contains=0 judge=None
+[123/237] em=0 contains=0 judge=None
+[124/237] em=0 contains=1 judge=0
+[125/237] em=0 contains=0 judge=0
+[126/237] em=0 contains=0 judge=0
+[127/237] em=0 contains=1 judge=1
+[128/237] em=0 contains=0 judge=0
+[129/237] em=0 contains=0 judge=0
+[130/237] em=0 contains=1 judge=1
+[131/237] em=0 contains=1 judge=1
+[132/237] em=0 contains=0 judge=0
+[133/237] em=0 contains=0 judge=0
+[134/237] em=0 contains=0 judge=0
+[135/237] em=0 contains=0 judge=0
+[136/237] em=0 contains=0 judge=0
+[137/237] em=0 contains=1 judge=1
+[138/237] em=0 contains=0 judge=0
+[139/237] em=0 contains=0 judge=0
+[140/237] em=0 contains=0 judge=0
+[141/237] em=0 contains=0 judge=0
+[142/237] em=0 contains=0 judge=None
+[143/237] em=0 contains=1 judge=None
+[144/237] em=0 contains=1 judge=1
+[145/237] em=0 contains=1 judge=0
+[146/237] em=0 contains=0 judge=0
+[147/237] em=0 contains=0 judge=0
+[148/237] em=0 contains=0 judge=0
+[149/237] em=0 contains=0 judge=0
+[150/237] em=0 contains=0 judge=0
+[151/237] em=0 contains=0 judge=0
+[152/237] em=0 contains=0 judge=0
+[153/237] em=0 contains=0 judge=0
+[154/237] em=0 contains=0 judge=None
+[155/237] em=0 contains=0 judge=None
+[156/237] em=0 contains=0 judge=0
+[157/237] em=0 contains=0 judge=None
+[158/237] em=0 contains=0 judge=None
+[159/237] em=0 contains=1 judge=1
+[160/237] em=0 contains=0 judge=0
+[161/237] em=0 contains=0 judge=0
+[162/237] em=0 contains=0 judge=None
+[163/237] em=0 contains=0 judge=None
+[164/237] em=0 contains=0 judge=0
+[165/237] em=0 contains=0 judge=0
+[166/237] em=0 contains=0 judge=0
+[167/237] em=0 contains=0 judge=None
+[168/237] em=0 contains=0 judge=None
+[169/237] em=0 contains=0 judge=0
+[170/237] em=0 contains=0 judge=0
+[171/237] em=0 contains=0 judge=0
+[172/237] em=0 contains=0 judge=0
+[173/237] em=0 contains=0 judge=None
+[174/237] em=0 contains=0 judge=None
+[175/237] em=0 contains=0 judge=0
+[176/237] em=0 contains=0 judge=0
+[177/237] em=0 contains=0 judge=0
+[178/237] em=0 contains=0 judge=0
+[179/237] em=0 contains=0 judge=None
+[180/237] em=0 contains=0 judge=None
+[181/237] em=0 contains=0 judge=None
+[182/237] em=0 contains=0 judge=0
+[183/237] em=0 contains=1 judge=1
+[184/237] em=0 contains=0 judge=None
+[185/237] em=0 contains=0 judge=None
+[186/237] em=0 contains=0 judge=0
+[187/237] em=0 contains=0 judge=None
+[188/237] em=0 contains=0 judge=None
+[189/237] em=0 contains=1 judge=None
+[190/237] em=0 contains=0 judge=0
+[191/237] em=0 contains=0 judge=None
+[192/237] em=0 contains=1 judge=None
+[193/237] em=0 contains=0 judge=None
+[194/237] em=0 contains=0 judge=0
+[195/237] em=0 contains=0 judge=0
+[196/237] em=0 contains=0 judge=0
+[197/237] em=0 contains=0 judge=None
+[198/237] em=0 contains=0 judge=None
+[199/237] em=0 contains=1 judge=None
+[200/237] em=0 contains=1 judge=1
+[201/237] em=0 contains=0 judge=0
+[202/237] em=0 contains=1 judge=0
+[203/237] em=0 contains=1 judge=None
+[204/237] em=0 contains=0 judge=0
+[205/237] em=0 contains=1 judge=None
+[206/237] em=0 contains=1 judge=0
+[207/237] em=0 contains=0 judge=None
+[208/237] em=0 contains=0 judge=0
+[209/237] em=0 contains=0 judge=None
+[210/237] em=0 contains=1 judge=0
+[211/237] em=0 contains=0 judge=None
+[212/237] em=0 contains=0 judge=0
+[213/237] em=0 contains=1 judge=None
+[214/237] em=0 contains=0 judge=0
+[215/237] em=0 contains=0 judge=0
+[216/237] em=0 contains=0 judge=0
+[217/237] em=0 contains=0 judge=0
+[218/237] em=0 contains=0 judge=0
+[219/237] em=0 contains=0 judge=0
+[220/237] em=0 contains=1 judge=1
+[221/237] em=0 contains=0 judge=0
+[222/237] em=0 contains=0 judge=0
+[223/237] em=0 contains=1 judge=0
+[224/237] em=0 contains=0 judge=0
+[225/237] em=0 contains=0 judge=0
+[226/237] em=0 contains=0 judge=0
+[227/237] em=0 contains=0 judge=0
+[228/237] em=0 contains=0 judge=0
+[229/237] em=0 contains=0 judge=0
+[230/237] em=0 contains=1 judge=1
+[231/237] em=0 contains=0 judge=0
+[232/237] em=0 contains=0 judge=0
+[233/237] em=0 contains=0 judge=0
+[234/237] em=0 contains=0 judge=0
+[235/237] em=0 contains=0 judge=0
+[236/237] em=0 contains=0 judge=0
+[237/237] em=0 contains=0 judge=0
+{
+  "model": "Qwen/Qwen3-0.6B",
+  "task": "qa",
+  "n": 237,
+  "em": 0.0,
+  "contains": 0.10126582278481013,
+  "judge_accuracy": 0.04219409282700422,
+  "judge_model": "qwen4-35b-a3b-abliterated",
+  "device": "cpu",
+  "limit": null,
+  "run_ts": "2026-12-27T08:08:40+06:00"
+}
+[harness] results written to eval/results/2026-12-25-qwen3-0.6b-qa.json
+[driver 2026-12-27 08:08:42 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/qa_bn.py --model Qwen/Qwen3-0.6B --device cpu --out eval/results/2026-12-25-qwen3-0.6b-qa.json
+[driver 2026-12-27 08:08:43 +0600] START: .venv/bin/python3 eval/benchmarks/flores_bn.py --model Qwen/Qwen3-0.6B --device cpu --out eval/results/2026-12-25-qwen3-0.6b-flores.json
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:00<04:02,  1.28it/s]Loading weights:  51%|█████     | 158/311 [00:00<00:00, 239.46it/s]Loading weights:  78%|███████▊  | 242/311 [00:01<00:00, 308.26it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 364.99it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 262.63it/s]
+[transformers] The following generation flags are not valid and may be ignored: ['temperature']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+{
+  "n": 997,
+  "chrf": 0.010155276926208764,
+  "model": "Qwen/Qwen3-0.6B",
+  "task": "flores",
+  "dataset": "data/flores_dev_ben.jsonl",
+  "dataset_license": "CC-BY-SA-4.0 (FLORES-200; gated)",
+  "k": 3,
+  "seed": 42,
+  "device": "cpu",
+  "limit": null,
+  "run_ts": "2026-12-28T02:25:36+06:00"
+}
+[harness] results written to eval/results/2026-12-25-qwen3-0.6b-flores.json
+[driver 2026-12-28 02:25:40 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/flores_bn.py --model Qwen/Qwen3-0.6B --device cpu --out eval/results/2026-12-25-qwen3-0.6b-flores.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-qwen3-0.6b-valloss.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-qwen3-0.6b-belebele.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-qwen3-0.6b-qa.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-qwen3-0.6b-flores.json

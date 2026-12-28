@@ -1,0 +1,321 @@
+[driver 2026-12-25 12:09:00 +0600] START: .venv/bin/python3 eval/harness.py --model release/oblik --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-25 16:53:18 +0600] START: .venv/bin/python3 eval/harness.py --model release/oblik --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-25 18:46:46 +0600] START: .venv/bin/python3 eval/harness.py --model release/oblik --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-25 18:52:01 +0600] START: .venv/bin/python3 eval/harness.py --model release/oblik --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-25 19:26:40 +0600] START: .venv/bin/python3 eval/harness.py --model release/oblik --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-25 21:54:11 +0600] START: .venv/bin/python3 eval/harness.py --model release/oblik --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-oblik-valloss.json
+bn: val_loss=3.9562 ppl=52.26
+en: val_loss=3.7316 ppl=41.75
+{
+  "model": "release/oblik",
+  "task": "val-loss",
+  "max_tokens": 1000000,
+  "device": "cpu",
+  "per_lang": {
+    "bn": {
+      "val_loss": 3.956244207171503,
+      "ppl": 52.26067661873056
+    },
+    "en": {
+      "val_loss": 3.7316078413254856,
+      "ppl": 41.74617545888066
+    }
+  },
+  "run_ts": "2026-12-26T03:07:44+06:00"
+}
+[harness] results written to eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-26 03:07:47 +0600] END rc=0: .venv/bin/python3 eval/harness.py --model release/oblik --task val-loss --lang all --max-tokens 1000000 --device cpu --out eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-26 03:07:47 +0600] START: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model release/oblik --device cpu --out eval/results/2026-12-25-oblik-belebele.json
+{
+  "n": 900,
+  "accuracy": 0.25555555555555554,
+  "mean_logprob_accuracy": 0.24666666666666667,
+  "model": "release/oblik",
+  "task": "belebele",
+  "dataset": "data/belebele_ben_Beng.jsonl",
+  "dataset_license": "CC-BY-SA-4.0 (Facebook Belebele)",
+  "k": 5,
+  "seed": 42,
+  "device": "cpu",
+  "scoring": "sum of continuation log-probs, no length normalization",
+  "limit": null,
+  "run_ts": "2026-12-26T06:13:37+06:00"
+}
+[harness] results written to eval/results/2026-12-25-oblik-belebele.json
+[driver 2026-12-26 06:13:38 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/belebele_bn.py --model release/oblik --device cpu --out eval/results/2026-12-25-oblik-belebele.json
+[driver 2026-12-26 06:13:38 +0600] START: .venv/bin/python3 eval/benchmarks/qa_bn.py --model release/oblik --device cpu --out eval/results/2026-12-25-oblik-qa.json
+[1/237] em=0 contains=0 judge=0
+[2/237] em=0 contains=0 judge=0
+[3/237] em=0 contains=0 judge=0
+[4/237] em=0 contains=0 judge=0
+[5/237] em=0 contains=0 judge=0
+[6/237] em=0 contains=0 judge=0
+[7/237] em=0 contains=0 judge=0
+[8/237] em=0 contains=0 judge=0
+[9/237] em=0 contains=0 judge=0
+[10/237] em=0 contains=1 judge=0
+[11/237] em=0 contains=0 judge=0
+[12/237] em=0 contains=0 judge=0
+[13/237] em=0 contains=0 judge=0
+[14/237] em=0 contains=0 judge=0
+[15/237] em=0 contains=0 judge=0
+[16/237] em=0 contains=0 judge=0
+[17/237] em=0 contains=0 judge=0
+[18/237] em=0 contains=0 judge=0
+[19/237] em=0 contains=0 judge=0
+[20/237] em=0 contains=0 judge=0
+[21/237] em=0 contains=0 judge=0
+[22/237] em=0 contains=0 judge=0
+[23/237] em=0 contains=0 judge=0
+[24/237] em=0 contains=0 judge=0
+[25/237] em=0 contains=0 judge=0
+[26/237] em=0 contains=0 judge=0
+[27/237] em=0 contains=0 judge=0
+[28/237] em=0 contains=0 judge=0
+[29/237] em=0 contains=0 judge=0
+[30/237] em=0 contains=0 judge=0
+[31/237] em=0 contains=0 judge=0
+[32/237] em=0 contains=0 judge=0
+[33/237] em=0 contains=0 judge=0
+[34/237] em=0 contains=0 judge=0
+[35/237] em=0 contains=0 judge=0
+[36/237] em=0 contains=0 judge=0
+[37/237] em=0 contains=0 judge=0
+[38/237] em=0 contains=0 judge=0
+[39/237] em=0 contains=0 judge=0
+[40/237] em=0 contains=0 judge=0
+[41/237] em=0 contains=0 judge=0
+[42/237] em=0 contains=0 judge=0
+[43/237] em=0 contains=0 judge=0
+[44/237] em=0 contains=0 judge=0
+[45/237] em=0 contains=0 judge=0
+[46/237] em=0 contains=0 judge=0
+[47/237] em=0 contains=0 judge=0
+[48/237] em=0 contains=0 judge=0
+[49/237] em=0 contains=0 judge=0
+[50/237] em=0 contains=0 judge=0
+[51/237] em=0 contains=0 judge=0
+[52/237] em=0 contains=0 judge=0
+[53/237] em=0 contains=0 judge=0
+[54/237] em=0 contains=0 judge=0
+[55/237] em=0 contains=0 judge=0
+[56/237] em=0 contains=0 judge=0
+[57/237] em=0 contains=0 judge=0
+[58/237] em=0 contains=0 judge=0
+[59/237] em=0 contains=0 judge=0
+[60/237] em=0 contains=0 judge=0
+[61/237] em=0 contains=0 judge=0
+[62/237] em=0 contains=0 judge=0
+[63/237] em=0 contains=0 judge=0
+[64/237] em=0 contains=0 judge=0
+[65/237] em=0 contains=0 judge=0
+[66/237] em=0 contains=0 judge=0
+[67/237] em=0 contains=0 judge=0
+[68/237] em=0 contains=0 judge=0
+[69/237] em=0 contains=0 judge=0
+[70/237] em=0 contains=0 judge=0
+[71/237] em=0 contains=0 judge=0
+[72/237] em=0 contains=0 judge=0
+[73/237] em=0 contains=0 judge=0
+[74/237] em=0 contains=0 judge=0
+[75/237] em=0 contains=0 judge=0
+[76/237] em=0 contains=0 judge=0
+[77/237] em=0 contains=0 judge=0
+[78/237] em=0 contains=0 judge=0
+[79/237] em=0 contains=0 judge=0
+[80/237] em=0 contains=0 judge=0
+[81/237] em=0 contains=0 judge=0
+[82/237] em=0 contains=0 judge=0
+[83/237] em=0 contains=0 judge=0
+[84/237] em=0 contains=0 judge=0
+[85/237] em=0 contains=0 judge=0
+[86/237] em=0 contains=0 judge=0
+[87/237] em=0 contains=0 judge=0
+[88/237] em=0 contains=0 judge=0
+[89/237] em=0 contains=0 judge=0
+[90/237] em=0 contains=0 judge=0
+[91/237] em=0 contains=0 judge=0
+[92/237] em=0 contains=0 judge=0
+[93/237] em=0 contains=0 judge=0
+[94/237] em=0 contains=0 judge=0
+[95/237] em=0 contains=0 judge=0
+[96/237] em=0 contains=0 judge=0
+[97/237] em=0 contains=0 judge=0
+[98/237] em=0 contains=0 judge=0
+[99/237] em=0 contains=0 judge=0
+[100/237] em=0 contains=0 judge=0
+[101/237] em=0 contains=0 judge=0
+[102/237] em=0 contains=0 judge=0
+[103/237] em=0 contains=0 judge=0
+[104/237] em=0 contains=0 judge=0
+[105/237] em=0 contains=0 judge=0
+[106/237] em=0 contains=0 judge=0
+[107/237] em=0 contains=0 judge=0
+[108/237] em=0 contains=0 judge=0
+[109/237] em=0 contains=0 judge=0
+[110/237] em=0 contains=0 judge=0
+[111/237] em=0 contains=0 judge=0
+[112/237] em=0 contains=0 judge=0
+[113/237] em=0 contains=1 judge=0
+[114/237] em=0 contains=0 judge=0
+[115/237] em=0 contains=0 judge=0
+[116/237] em=0 contains=0 judge=0
+[117/237] em=0 contains=0 judge=0
+[118/237] em=0 contains=0 judge=0
+[119/237] em=0 contains=0 judge=0
+[120/237] em=0 contains=0 judge=0
+[121/237] em=0 contains=0 judge=0
+[122/237] em=0 contains=0 judge=0
+[123/237] em=0 contains=0 judge=0
+[124/237] em=0 contains=0 judge=0
+[125/237] em=0 contains=0 judge=0
+[126/237] em=0 contains=0 judge=0
+[127/237] em=0 contains=0 judge=0
+[128/237] em=0 contains=0 judge=0
+[129/237] em=0 contains=0 judge=0
+[130/237] em=0 contains=0 judge=0
+[131/237] em=0 contains=1 judge=0
+[132/237] em=0 contains=0 judge=0
+[133/237] em=0 contains=0 judge=0
+[134/237] em=0 contains=0 judge=0
+[135/237] em=0 contains=0 judge=0
+[136/237] em=0 contains=0 judge=0
+[137/237] em=0 contains=1 judge=0
+[138/237] em=0 contains=0 judge=0
+[139/237] em=0 contains=0 judge=0
+[140/237] em=0 contains=0 judge=0
+[141/237] em=0 contains=0 judge=0
+[142/237] em=0 contains=0 judge=0
+[143/237] em=0 contains=0 judge=0
+[144/237] em=0 contains=0 judge=0
+[145/237] em=0 contains=0 judge=0
+[146/237] em=0 contains=0 judge=0
+[147/237] em=0 contains=0 judge=0
+[148/237] em=0 contains=0 judge=0
+[149/237] em=0 contains=0 judge=0
+[150/237] em=0 contains=0 judge=0
+[151/237] em=0 contains=0 judge=0
+[152/237] em=0 contains=0 judge=0
+[153/237] em=0 contains=0 judge=0
+[154/237] em=0 contains=0 judge=0
+[155/237] em=0 contains=0 judge=0
+[156/237] em=0 contains=0 judge=0
+[157/237] em=0 contains=1 judge=0
+[158/237] em=0 contains=0 judge=0
+[159/237] em=0 contains=0 judge=0
+[160/237] em=0 contains=0 judge=0
+[161/237] em=0 contains=0 judge=0
+[162/237] em=0 contains=0 judge=0
+[163/237] em=0 contains=0 judge=0
+[164/237] em=0 contains=0 judge=0
+[165/237] em=0 contains=1 judge=0
+[166/237] em=0 contains=1 judge=0
+[167/237] em=0 contains=0 judge=0
+[168/237] em=0 contains=0 judge=0
+[169/237] em=0 contains=0 judge=0
+[170/237] em=0 contains=0 judge=0
+[171/237] em=0 contains=1 judge=0
+[172/237] em=0 contains=0 judge=0
+[173/237] em=0 contains=0 judge=0
+[174/237] em=0 contains=0 judge=0
+[175/237] em=0 contains=0 judge=0
+[176/237] em=0 contains=0 judge=0
+[177/237] em=0 contains=0 judge=0
+[178/237] em=0 contains=0 judge=0
+[179/237] em=0 contains=0 judge=0
+[180/237] em=0 contains=0 judge=0
+[181/237] em=0 contains=0 judge=0
+[182/237] em=0 contains=0 judge=0
+[183/237] em=0 contains=0 judge=0
+[184/237] em=0 contains=0 judge=0
+[185/237] em=0 contains=0 judge=0
+[186/237] em=0 contains=0 judge=0
+[187/237] em=0 contains=0 judge=0
+[188/237] em=0 contains=0 judge=0
+[189/237] em=0 contains=1 judge=0
+[190/237] em=0 contains=0 judge=0
+[191/237] em=0 contains=0 judge=0
+[192/237] em=0 contains=1 judge=0
+[193/237] em=0 contains=0 judge=0
+[194/237] em=0 contains=0 judge=0
+[195/237] em=0 contains=0 judge=0
+[196/237] em=0 contains=0 judge=0
+[197/237] em=0 contains=0 judge=0
+[198/237] em=0 contains=0 judge=0
+[199/237] em=0 contains=0 judge=0
+[200/237] em=0 contains=0 judge=0
+[201/237] em=0 contains=0 judge=0
+[202/237] em=0 contains=0 judge=0
+[203/237] em=0 contains=0 judge=0
+[204/237] em=0 contains=0 judge=0
+[205/237] em=0 contains=1 judge=0
+[206/237] em=0 contains=0 judge=0
+[207/237] em=0 contains=0 judge=0
+[208/237] em=0 contains=0 judge=0
+[209/237] em=0 contains=0 judge=0
+[210/237] em=0 contains=1 judge=0
+[211/237] em=0 contains=0 judge=0
+[212/237] em=0 contains=0 judge=0
+[213/237] em=0 contains=1 judge=0
+[214/237] em=0 contains=0 judge=0
+[215/237] em=0 contains=0 judge=0
+[216/237] em=0 contains=0 judge=0
+[217/237] em=0 contains=0 judge=0
+[218/237] em=0 contains=0 judge=0
+[219/237] em=0 contains=0 judge=0
+[220/237] em=0 contains=1 judge=0
+[221/237] em=0 contains=0 judge=0
+[222/237] em=0 contains=0 judge=0
+[223/237] em=0 contains=0 judge=0
+[224/237] em=0 contains=0 judge=0
+[225/237] em=0 contains=0 judge=0
+[226/237] em=0 contains=0 judge=0
+[227/237] em=0 contains=0 judge=0
+[228/237] em=0 contains=0 judge=0
+[229/237] em=0 contains=0 judge=0
+[230/237] em=0 contains=0 judge=0
+[231/237] em=0 contains=0 judge=0
+[232/237] em=0 contains=0 judge=0
+[233/237] em=0 contains=0 judge=0
+[234/237] em=0 contains=0 judge=0
+[235/237] em=0 contains=0 judge=0
+[236/237] em=0 contains=1 judge=0
+[237/237] em=0 contains=0 judge=0
+{
+  "model": "release/oblik",
+  "task": "qa",
+  "n": 237,
+  "em": 0.0,
+  "contains": 0.06329113924050633,
+  "judge_accuracy": 0.0,
+  "judge_model": "qwen4-35b-a3b-abliterated",
+  "device": "cpu",
+  "limit": null,
+  "run_ts": "2026-12-26T08:00:23+06:00"
+}
+[harness] results written to eval/results/2026-12-25-oblik-qa.json
+[driver 2026-12-26 08:00:27 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/qa_bn.py --model release/oblik --device cpu --out eval/results/2026-12-25-oblik-qa.json
+[driver 2026-12-26 08:00:27 +0600] START: .venv/bin/python3 eval/benchmarks/flores_bn.py --model release/oblik --device cpu --out eval/results/2026-12-25-oblik-flores.json
+[driver 2026-12-26 14:22:17 +0600] SKIP done: eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-26 14:22:17 +0600] SKIP done: eval/results/2026-12-25-oblik-belebele.json
+[driver 2026-12-26 14:22:17 +0600] SKIP done: eval/results/2026-12-25-oblik-qa.json
+[driver 2026-12-26 14:22:17 +0600] START: .venv/bin/python3 eval/benchmarks/flores_bn.py --model release/oblik --device cpu --out eval/results/2026-12-25-oblik-flores.json
+{
+  "n": 997,
+  "chrf": 0.0014092674152122752,
+  "model": "release/oblik",
+  "task": "flores",
+  "dataset": "data/flores_dev_ben.jsonl",
+  "dataset_license": "CC-BY-SA-4.0 (FLORES-200; gated)",
+  "k": 3,
+  "seed": 42,
+  "device": "cpu",
+  "limit": null,
+  "run_ts": "2026-12-27T20:41:26+06:00"
+}
+[harness] results written to eval/results/2026-12-25-oblik-flores.json
+[driver 2026-12-27 20:41:29 +0600] END rc=0: .venv/bin/python3 eval/benchmarks/flores_bn.py --model release/oblik --device cpu --out eval/results/2026-12-25-oblik-flores.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-oblik-valloss.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-oblik-belebele.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-oblik-qa.json
+[driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-oblik-flores.json
