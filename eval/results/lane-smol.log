@@ -421,3 +421,11 @@ Retrying in 2s [Retry 2/5].
 [driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-belebele.json
 [driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-qa.json
 [driver 2026-12-28 02:25:40 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-flores.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-valloss.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-belebele.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-qa.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-flores.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-valloss.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-belebele.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-qa.json
+[driver 2026-12-30 16:16:46 +0600] SKIP done: eval/results/2026-12-25-smollm2-360m-flores.json
