@@ -84,16 +84,32 @@ users. Plus a "run Oblik locally in 2 minutes" quickstart.
 **Why:** Adoption. A runnable local model does more for the project than
 another benchmark point.
 
-**Known obstacle (probe 2026-12-30):** `model_type: "oblik"` is a custom
-architecture (`OblikForCausalLM`). llama.cpp has no native support for it;
-the closest existing definitions (Mixtral, DeepSeek-V2/V3) match on structure
-(8 routed experts, top-2, shared expert, GQA) but not exactly (expert_dim
-768 vs d_model 2048, no shared-expert in Mixtral). Path forward: add an
-`oblik` model definition to llama.cpp (C++), reusing the Mixtral/DeepSeek
-plumbing. Non-trivial but bounded; the alternative is shipping transformers-only
-with a demo.
+**Feasibility probe (2026-12-30):** `model_type: "oblik"` is a custom
+architecture (`OblikForCausalLM`) with no native llama.cpp support — but every
+building block already exists upstream:
 
-**Cost:** hours of C++ work + conversion script; CPU-only hardware.
+- **Softmax top-k routing** → matches the Mixtral / Qwen2-MoE / DBRX / OLMoE
+  family (`build_moe_ffn`, weight-normalized top-k).
+- **Shared expert** → already supported (DeepSeek, Qwen2-MoE, Qwen3-Next,
+  GLM4-MoE all ship shared-expert branches).
+- GQA, RoPE (`ggml_rope_ext`), SwiGLU, RMSNorm, bias-free → all standard.
+
+Closest upstream template: `src/models/qwen2moe.cpp` (softmax top-k + shared
+expert). Oblik's deltas: different dims (expert_dim 768, d_model 2048), and
+layers 0–1 are dense FFN (dense_dim 4096) before `moe_start_layer: 2`.
+
+llama.cpp's documented workflow (`docs/development/HOWTO-add-model.md`, plus
+`skills/add-new-model` for agent contributors): a `TextModel` subclass in
+`conversion/`, an `llm_arch` enum + tensor layout, and a graph builder in
+`src/models/`. New architectures land upstream within days; the tree treats
+them as "a new file with a graph, not a change to the engine."
+
+**Interim (works today):** the HF repo ships `oblik_model.py`, so
+`trust_remote_code=True` loads Oblik in transformers on CPU/GPU right now.
+
+**Cost:** 1–2 focused sessions (conversion script + C++ graph + logit-parity
+test against `model/oblik_model.py`); CPU-only hardware. Not a research
+project — a bounded port.
 
 **Success bar:** `ollama run oblik` (or llama-cli) produces coherent Bengali
 continuations from a quantized checkpoint.
