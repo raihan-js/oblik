@@ -48,13 +48,17 @@ oblik/
 ├── train/                   # training loop, configs, RunPod playbook
 ├── eval/                    # benchmark harness (val loss, Belebele, FLORES, QA)
 ├── finetune/LORA_GUIDE.md   # how industries fine-tune Oblik
-└── MODEL_CARD.md            # license, provenance, evals, limitations
+├── MODEL_CARD.md            # license, provenance, evals, limitations
+└── ROADMAP.md               # next waves: 6B run, SFT, GGUF, derivatives
 ```
 
 ## Status
 
-Phase: **pre-training** — code complete, smoke tests pass; data + RunPod runs
-pending. See the design spec for phases and gates.
+**Shipped (v1):** trained, evaluated (12/12 tasks), released — weights on
+[Hugging Face](https://huggingface.co/raihan-js/oblik), Apache 2.0. See
+[MODEL_CARD.md](MODEL_CARD.md) for the honest eval table and limitations.
+
+Next steps are planned in [ROADMAP.md](ROADMAP.md).
 
 ## The name
 
