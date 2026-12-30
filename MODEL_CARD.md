@@ -1,8 +1,74 @@
+---
+license: apache-2.0
+pipeline_tag: text-generation
+language:
+- bn
+- en
+tags:
+- moe
+- bengali
+---
+
 # Model Card — Oblik
 
 **Version:** v1 (final — all 12 eval tasks complete)
 **License:** Apache 2.0 (code and weights)
 **Owner:** personal account distribution (no organization)
+
+## Try it
+
+**Colab (free, no install):**
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/raihan-js/oblik/blob/main/notebooks/oblik_demo.ipynb)
+
+**Or from Python** — the repo ships its own model definition, so
+`trust_remote_code` is all it takes (needs `transformers`):
+
+```python
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+repo = "raihan-js/oblik"
+model = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)
+tok = AutoTokenizer.from_pretrained(repo, trust_remote_code=True)
+
+prompt = "ঢাকার একটি বিখ্যাত জায়গা হলো"
+ids = torch.tensor([tok.encode(prompt, add_special_tokens=False)])
+out = model.generate(ids, max_new_tokens=64, temperature=0.7, top_k=40)
+print(tok.decode(out[0], skip_special_tokens=True))
+```
+
+**Sample output** (seed 11, temperature 0.7, verbatim — base model):
+
+> ঢাকার একটি বিখ্যাত জায়গা হলো , সেটা আপনি এই জায়গা টি পেয়ে যাবেন । এটি এমন
+> একটি এলাকা যেখানে এটি আপনার পক্ষে যেতে পারে । …
+
+Fluent Bengali syntax — but drifting off-topic and weak on facts. That is the
+honest picture: a 0.6B-token base model completes text; it does not chat. The
+measured numbers are in the evaluation table below; what comes next (6B-token
+run, SFT, GGUF/Ollama) is in [ROADMAP.md](https://github.com/raihan-js/oblik/blob/main/ROADMAP.md).
+
+## Why Bangla
+
+230M people speak Bengali — among the top languages on Earth by speaker count —
+yet most small open-weight models treat it as an afterthought: tokenizers
+built for English shatter Bengali into fragments, and the training corpora
+that exist are English-first with Bengali bolted on.
+
+Oblik is Bengali-first by construction:
+
+- **Bengali-aware tokenizer.** BPE trained on a 40% Bengali mix with a hard
+  quality gate (≤2.2 tokens per Bengali word) — Bengali is not a fallback path.
+- **MoE for cheap capacity.** 1,081M total / 417M active parameters: the
+  mixture-of-experts design buys total capacity at a fraction of the per-token
+  compute — which matters when training on a ~$50 budget and serving on a CPU.
+- **An open recipe, not just weights.** Data pipeline, tokenizer trainer,
+  training loop, eval harness and fine-tuning guide are all in the repo
+  (Apache 2.0). Reproduce it, extend it, ship a Bengali-first derivative.
+
+The honest caveat: at 0.6B training tokens this is a foundation, not a
+finished product. Its value is open Bengali+English MoE weights plus a
+reproducible recipe — the evaluation below says exactly how good, or not, it
+is today.
 
 ## Model details
 

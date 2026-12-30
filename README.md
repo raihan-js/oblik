@@ -6,9 +6,30 @@ model definition, data pipeline, tokenizer trainer, training loop, eval
 harness, and fine-tuning guide. Reproduce it, fine-tune it, build on it.
 
 - **Total / active params:** 1,081M total / 417M active (block convention; 8 routed experts, top-2, + 1 shared; untied head; vocab 65,536) — verified by `python model/oblik_model.py`
-- **Training data:** 6B tokens — 40% Bengali / 50% English / 10% code
+- **Training data:** 0.603B tokens — 40% Bengali / 50% English / 10% code+math (the reduced-budget run of the planned 6B; see [ROADMAP.md](ROADMAP.md))
 - **License:** Apache 2.0 (code + weights)
 - **Design spec:** `docs/superpowers/specs/2026-12-19-oblik-design.md`
+
+## Use the model
+
+```python
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+repo = "raihan-js/oblik"
+model = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)
+tok = AutoTokenizer.from_pretrained(repo, trust_remote_code=True)
+
+ids = torch.tensor([tok.encode("ঢাকার একটি বিখ্যাত জায়গা হলো", add_special_tokens=False)])
+out = model.generate(ids, max_new_tokens=64, temperature=0.7, top_k=40)
+print(tok.decode(out[0], skip_special_tokens=True))
+```
+
+Or run it in the browser — free Colab notebook:
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/raihan-js/oblik/blob/main/notebooks/oblik_demo.ipynb)
+
+It is a **base model** (completes text, does not chat) — the honest eval
+table and limitations live in [MODEL_CARD.md](MODEL_CARD.md).
 
 ## Quickstart
 
@@ -48,6 +69,7 @@ oblik/
 ├── train/                   # training loop, configs, RunPod playbook
 ├── eval/                    # benchmark harness (val loss, Belebele, FLORES, QA)
 ├── finetune/LORA_GUIDE.md   # how industries fine-tune Oblik
+├── notebooks/               # Colab demo (oblik_demo.ipynb)
 ├── MODEL_CARD.md            # license, provenance, evals, limitations
 └── ROADMAP.md               # next waves: 6B run, SFT, GGUF, derivatives
 ```

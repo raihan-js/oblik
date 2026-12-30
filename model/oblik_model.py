@@ -1,7 +1,23 @@
 """Oblik — single-file MoE language model definition.
 
-Self-contained: only needs torch + stdlib. Copy this file anywhere and the
-model runs. Architecture (see docs/superpowers/specs/2026-12-19-oblik-design.md):
+Self-contained: the model definition only needs torch + stdlib. Copy this
+file anywhere and the model runs. Loading from the Hub additionally needs
+huggingface_hub + safetensors (both come with transformers):
+
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    repo = "raihan-js/oblik"
+    model = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)
+    tok = AutoTokenizer.from_pretrained(repo, trust_remote_code=True)
+    ids = torch.tensor([tok.encode("বাংলাদেশের রাজধানী কোনটি?", add_special_tokens=False)])
+    out = model.generate(ids, max_new_tokens=64, temperature=0.7, top_k=40)
+    print(tok.decode(out[0], skip_special_tokens=True))
+
+(The compatibility shims at the bottom of this file make the standard
+Auto*/trust_remote_code path work for this plain-dataclass model.)
+
+Architecture (see docs/superpowers/specs/2026-12-19-oblik-design.md):
 
 - ~0.95B total / ~417M active params (block convention, spec §3), trained on
   6B tokens (Bengali+English+code)
@@ -340,6 +356,79 @@ def count_parameters(model: nn.Module) -> dict:
     active = total - emb_head - routed_total * (1 - model.cfg.top_k / model.cfg.n_experts)
     return {"total": total, "active": int(active),
             "total_M": round(total / 1e6, 1), "active_M": round(active / 1e6, 1)}
+
+
+# --------------------------------------------------------------------------
+# transformers auto-class compatibility shims (transformers >= 5)
+# --------------------------------------------------------------------------
+# OblikConfig / OblikForCausalLM are a plain dataclass + nn.Module so this file
+# stays torch-only. The shims below let AutoConfig / AutoModelForCausalLM load
+# the model through the "auto_map" entry in config.json (the standard
+# trust_remote_code path) without subclassing PretrainedConfig /
+# PreTrainedModel. Hub loading additionally needs huggingface_hub +
+# safetensors; manual construction needs neither.
+
+def _oblik_config_fields(cfg_json: dict) -> dict:
+    return {k: v for k, v in cfg_json.items() if k in OblikConfig.__dataclass_fields__}
+
+
+def _oblik_load_config_json(directory: str) -> dict:
+    import json
+    import os
+    with open(os.path.join(directory, "config.json")) as f:
+        return json.load(f)
+
+
+def _oblik_resolve_dir(pretrained_model_name_or_path) -> str:
+    """Local directory as-is; otherwise download the repo from the Hub."""
+    import os
+    p = str(pretrained_model_name_or_path)
+    if os.path.isdir(p):
+        return p
+    from huggingface_hub import snapshot_download
+    return snapshot_download(p)
+
+
+if not hasattr(OblikConfig, "register_for_auto_class"):
+    # transformers >= 5 calls this on remote-code config classes. The auto_map
+    # in config.json already carries the mapping, so a no-op is enough.
+    OblikConfig.register_for_auto_class = classmethod(lambda cls, *a, **k: cls)
+
+
+if not hasattr(OblikConfig, "from_pretrained"):
+    # transformers >= 5 contract: returns the config, or (config, unused_kwargs)
+    # when return_unused_kwargs=True. Hub-level kwargs (cache_dir, token, ...)
+    # are re-passed by the caller, so only truly unused ones belong in the
+    # second slot — there are none.
+    @classmethod
+    def _oblik_cfg_from_pretrained(cls, pretrained_model_name_or_path, *args, **kwargs):
+        return_unused = kwargs.pop("return_unused_kwargs", False)
+        cfg_json = _oblik_load_config_json(_oblik_resolve_dir(pretrained_model_name_or_path))
+        cfg = cls(**_oblik_config_fields(cfg_json))
+        cfg.auto_map = cfg_json.get("auto_map", {})
+        cfg.model_type = cfg_json.get("model_type", "oblik")
+        return (cfg, {}) if return_unused else cfg
+
+    OblikConfig.from_pretrained = _oblik_cfg_from_pretrained
+
+
+if not hasattr(OblikForCausalLM, "register_for_auto_class"):
+    OblikForCausalLM.register_for_auto_class = classmethod(lambda cls, *a, **k: cls)
+
+
+if not hasattr(OblikForCausalLM, "from_pretrained"):
+    @classmethod
+    def _oblik_model_from_pretrained(cls, pretrained_model_name_or_path, *args, **kwargs):
+        import os
+        p = _oblik_resolve_dir(pretrained_model_name_or_path)
+        cfg = OblikConfig(**_oblik_config_fields(_oblik_load_config_json(p)))
+        model = cls(cfg)
+        from safetensors.torch import load_file
+        state = load_file(os.path.join(p, "model.safetensors"))
+        model.load_state_dict(state, strict=True)
+        return model
+
+    OblikForCausalLM.from_pretrained = _oblik_model_from_pretrained
 
 
 if __name__ == "__main__":
