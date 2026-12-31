@@ -33,7 +33,8 @@ tok = AutoTokenizer.from_pretrained(repo, trust_remote_code=True)
 
 prompt = "ঢাকার একটি বিখ্যাত জায়গা হলো"
 ids = torch.tensor([tok.encode(prompt, add_special_tokens=False)])
-out = model.generate(ids, max_new_tokens=64, temperature=0.7, top_k=40)
+out = model.generate(ids, max_new_tokens=64, temperature=0.7, top_k=40,
+                     repetition_penalty=1.15)
 print(tok.decode(out[0], skip_special_tokens=True))
 ```
 
@@ -153,10 +154,27 @@ training recipe, not a model that wins a benchmark table.
 
 ## Limitations
 
-- Small model: expect factual gaps; not a chat model out of the box (base).
-- Bengali web text is scarce; Bengali quality is bounded by data supply.
-- 4K context only.
-- No safety tuning in v1 — fine-tuners are responsible for their deployment.
+Read this section before deploying. Oblik is an early-stage model — roughly a
+two-year-old in language: it has found its feet in two languages, but its world
+knowledge, reasoning, and self-coherence are still developing.
+
+- **Base model, not a chat model.** No instruction tuning or chat template in
+  v1. It completes text; it does not follow instructions, answer as an
+  assistant, or use tools. Q&A-style prompting works best with a few-shot
+  prefix ("প্রশ্ন: …\nউত্তর: …").
+- **Small model, small budget.** 1,081M total / 417M active parameters
+  trained on 0.6B tokens. Expect factual gaps, hallucinated details, and
+  weak long-form coherence. It is a foundation to build on, not a
+  knowledge source to trust.
+- **Repetition-prone at default sampling.** Without a repetition penalty the
+  model can loop on phrases. The demo Space applies one; fine-tuners should
+  tune this for their deployment (see `generation_config.json`).
+- **Two languages only.** Bengali and English; no other languages, no
+  code beyond the small code share of training data.
+- **Bengali web text is scarce;** Bengali quality is bounded by data supply.
+- **4K context only.**
+- **No safety tuning in v1** — fine-tuners are responsible for their
+  deployment.
 
 ## Intended use
 

@@ -322,20 +322,35 @@ class OblikForCausalLM(nn.Module):
         return out
 
     @torch.no_grad()
-    def generate(self, idx: torch.Tensor, max_new_tokens: int, temperature: float = 0.8, top_k: int = 0) -> torch.Tensor:
+    def generate(self, idx: torch.Tensor, max_new_tokens: int, temperature: float = 0.8, top_k: int = 0,
+                 repetition_penalty: float = 1.0) -> torch.Tensor:
         """Sampling with KV cache. First step runs the full prompt; each later
-        step runs only the newest token against the cache. idx: (B, T) prompt."""
+        step runs only the newest token against the cache. idx: (B, T) prompt.
+
+        repetition_penalty > 1.0 divides positive logits by the penalty and
+        multiplies negative logits by it, for every token seen so far (prompt
+        + generated) — HF RepetitionPenaltyLogitsProcessor semantics. Applied
+        before top-k, so penalized tokens can still win if enough remains.
+        """
         kv_cache = [[None, None] for _ in range(self.cfg.n_layers)]
         cur = idx
+        seen = idx
         for _ in range(max_new_tokens):
             out = self(cur, kv_cache=kv_cache)
             logits = out["logits"][:, -1, :] / temperature
+            if repetition_penalty != 1.0:
+                pen = torch.zeros(logits.shape[-1], dtype=torch.bool, device=logits.device)
+                pen[seen.reshape(-1).unique()] = True
+                penalized = torch.where(logits > 0, logits / repetition_penalty,
+                                        logits * repetition_penalty)
+                logits = torch.where(pen, penalized, logits)
             if top_k > 0:
                 v, _ = logits.topk(top_k)
                 logits = logits.masked_fill(logits < v[:, -1:], float("-inf"))
             probs = F.softmax(logits, dim=-1)
             next_tok = torch.multinomial(probs, num_samples=1)
             idx = torch.cat([idx, next_tok], dim=1)
+            seen = torch.cat([seen, next_tok], dim=1)
             cur = next_tok
         return idx
 

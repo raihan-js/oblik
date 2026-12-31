@@ -99,7 +99,7 @@ def convert(ckpt_path: str, out_dir: str, tokenizer_path: str,
         "temperature": 0.8,
         "top_k": 0,
         "top_p": 0.95,
-        "repetition_penalty": 1.1,
+        "repetition_penalty": 1.15,
     }
     with open(os.path.join(out_dir, "generation_config.json"), "w") as f:
         json.dump(gen_cfg, f, indent=2)
