@@ -87,8 +87,15 @@ class OblikModel(TextModel):
         self._set_vocab_whitespace()
         # llama.cpp's whitespace tokenizer concatenates pieces with no
         # separator; HF decodes with a single-space join (skip_special_tokens
-        # semantics). This flag makes detokenize match the reference.
+        # semantics). This flag makes detokenize match the reference; it also
+        # selects literal (non-byte-escaped) piece rendering in the C++ side.
         self.gguf_writer.add_space_join(True)
+        # BPE models default to cleaning up punctuation spaces at decode
+        # time (" ," -> ","). oblik's tokenizer config does not enable
+        # clean_up_tokenization_spaces and the reference decode keeps " ,"
+        # as-is, so write the flag explicitly. Models without the key (e.g.
+        # jina-v2-base-zh) keep the BPE default, as before.
+        self.gguf_writer.add_clean_spaces(False)
 
     def modify_tensors(self, data_torch: Tensor, name: str, bid: int | None) -> Iterable[tuple[str, Tensor]]:
         # embeddings and final norm (untied)

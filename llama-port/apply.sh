@@ -11,11 +11,12 @@
 #   LLAMA_CPP_DIR  directory holding (or receiving) the llama.cpp clone.
 #                  Defaults to ./llama.cpp next to this script.
 #
-# Base commit the patch was made against: 6ea86e84164929ef675bc0dbbfaef131f9117427
+# Base commit the patch was made against: 2836c22f36f803f83b7bf6804f52f3d8ace96562
+# (upstream master as of 2027-01-01; same base as the oblik-support PR branch)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BASE_COMMIT="6ea86e84164929ef675bc0dbbfaef131f9117427"
+BASE_COMMIT="2836c22f36f803f83b7bf6804f52f3d8ace96562"
 DEST="${1:-$HERE/llama.cpp}"
 
 if [ ! -d "$DEST/.git" ]; then

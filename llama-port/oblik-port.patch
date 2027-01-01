@@ -1,5 +1,5 @@
 diff --git a/conversion/__init__.py b/conversion/__init__.py
-index e037e71..eb1c13d 100644
+index e037e715e..eb1c13d6a 100644
 --- a/conversion/__init__.py
 +++ b/conversion/__init__.py
 @@ -262,6 +262,7 @@ TEXT_MODEL_MAP: dict[str, str] = {
@@ -10,8 +10,200 @@ index e037e71..eb1c13d 100644
      "OLMoForCausalLM": "olmo",
      "Olmo2ForCausalLM": "olmo",
      "Olmo3ForCausalLM": "olmo",
+diff --git a/conversion/oblik.py b/conversion/oblik.py
+new file mode 100644
+index 000000000..9c4c0fba1
+--- /dev/null
++++ b/conversion/oblik.py
+@@ -0,0 +1,185 @@
++from __future__ import annotations
++
++from typing import Iterable, TYPE_CHECKING
++
++import torch
++
++if TYPE_CHECKING:
++    from torch import Tensor
++
++from .base import ModelBase, TextModel, gguf, logger
++
++
++@ModelBase.register("OblikForCausalLM")
++@ModelBase.example("raihan-js/oblik")
++class OblikModel(TextModel):
++    """Oblik: a Bengali + English Mixture-of-Experts language model.
++
++    The reference implementation (FM repo, model/oblik_model.py) is a plain
++    PyTorch module rather than a transformers class, so this converter is
++    self-contained: it reads oblik's config.json directly and maps tensor
++    names explicitly.
++
++    Architecture (16 layers, untied embeddings):
++      - GQA attention: 16 query heads, 4 key/value heads, head_dim 128,
++        no bias anywhere. RoPE rotates consecutive pairs (theta 10000).
++        RMSNorm with eps 1e-6.
++      - The first moe_start_layer (2) layers use a dense SwiGLU FFN
++        (intermediate size dense_dim = 4096).
++      - The remaining 14 layers are MoE: 8 routed experts (intermediate
++        size expert_dim = 768) with softmax gating over all experts,
++        top-2 selection and weights renormalized after selection, plus
++        1 ungated shared expert added plainly to the routed output.
++
++    Tensor orientation: the GGUF writer reverses dimensions at write time,
++    so tensors are yielded in their source (HF-style) orientation and
++    stacked along dim 0; no transposes are needed. The router
++    (moe.gate.weight, [n_expert, n_embd]) becomes ffn_gate_inp
++    [n_embd, n_expert] purely through the writer's dim reversal.
++    """
++
++    model_arch = gguf.MODEL_ARCH.OBLIK
++
++    _experts: list[dict[str, Tensor]] | None = None
++
++    def set_gguf_parameters(self):
++        h = self.hparams
++
++        self.gguf_writer.add_block_count(self.block_count)              # n_layers = 16
++        self.gguf_writer.add_vocab_size(h["vocab_size"])                 # 65536
++        self.gguf_writer.add_context_length(h["max_seq_len"])            # 4096
++        self.gguf_writer.add_embedding_length(h["d_model"])              # 2048
++        self.gguf_writer.add_feed_forward_length(h["dense_dim"])         # 4096 (dense FFN layers)
++        self.gguf_writer.add_head_count(h["n_heads"])                    # 16
++        self.gguf_writer.add_head_count_kv(h["n_kv_heads"])              # 4
++        self.gguf_writer.add_rope_dimension_count(h["head_dim"])         # 128
++        self.gguf_writer.add_rope_freq_base(h.get("rope_theta", 10000.0))
++        self.gguf_writer.add_layer_norm_rms_eps(1e-6)                    # reference RMSNorm default
++
++        # MoE parameters
++        self.gguf_writer.add_expert_count(h["n_experts"])                    # 8
++        self.gguf_writer.add_expert_feed_forward_length(h["expert_dim"])     # 768
++        self.gguf_writer.add_expert_shared_count(h["n_shared_experts"])      # 1
++        self.gguf_writer.add_expert_used_count(h["top_k"])                   # 2
++        self.gguf_writer.add_leading_dense_block_count(h["moe_start_layer"]) # 2
++        self.gguf_writer.add_expert_gating_func(gguf.ExpertGatingFuncType.SOFTMAX)
++        # expert_weights_scale is intentionally not written: oblik renormalizes
++        # the selected expert weights (build_moe_ffn norm_w = true) instead of
++        # scaling them, which matches the C++ default of 0.0 (no scaling).
++
++        self.gguf_writer.add_file_type(self.ftype)
++        logger.info(f"gguf: file type = {self.ftype}")
++
++    def get_vocab_base_pre(self, tokenizer) -> str:
++        # oblik uses a default BertPreTokenizer (split on whitespace) whose
++        # hash is not in the base table. It is equivalent to llama.cpp's
++        # "whitespace" pre-type for this vocab: no merge pair in the 58731
++        # merges has a punctuation character at its junction, so BPE can
++        # never merge across a punctuation boundary and the two splitters
++        # produce identical segments.
++        return "whitespace"
++
++    def set_vocab(self):
++        # oblik ships a BertPreTokenizer-based BPE tokenizer.json; the base
++        # helper pins tokenizer.ggml.model/pre = "whitespace", writes the
++        # token list/types and the merges, and marks the four added tokens
++        # (<pad>/<unk>/<bos>/<eos>, all special) as CONTROL.
++        self._set_vocab_whitespace()
++        # llama.cpp's whitespace tokenizer concatenates pieces with no
++        # separator; HF decodes with a single-space join (skip_special_tokens
++        # semantics). This flag makes detokenize match the reference; it also
++        # selects literal (non-byte-escaped) piece rendering in the C++ side.
++        self.gguf_writer.add_space_join(True)
++        # BPE models default to cleaning up punctuation spaces at decode
++        # time (" ," -> ","). oblik's tokenizer config does not enable
++        # clean_up_tokenization_spaces and the reference decode keeps " ,"
++        # as-is, so write the flag explicitly. Models without the key (e.g.
++        # jina-v2-base-zh) keep the BPE default, as before.
++        self.gguf_writer.add_clean_spaces(False)
++
++    def modify_tensors(self, data_torch: Tensor, name: str, bid: int | None) -> Iterable[tuple[str, Tensor]]:
++        # embeddings and final norm (untied)
++        if name == "tok_emb.weight":
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.TOKEN_EMBD), bid)
++            return
++        if name == "ln_f.weight":
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.OUTPUT_NORM), bid)
++            return
++        if name == "lm_head.weight":
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.OUTPUT), bid)
++            return
++
++        # per-layer norms and attention (all 16 layers)
++        if name.endswith(".ln1.weight"):
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.ATTN_NORM, bid), bid)
++            return
++        if name.endswith(".ln2.weight"):
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.FFN_NORM, bid), bid)
++            return
++        if name.endswith(".attn.wq.weight"):
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.ATTN_Q, bid), bid)
++            return
++        if name.endswith(".attn.wk.weight"):
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.ATTN_K, bid), bid)
++            return
++        if name.endswith(".attn.wv.weight"):
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.ATTN_V, bid), bid)
++            return
++        if name.endswith(".attn.wo.weight"):
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.ATTN_OUT, bid), bid)
++            return
++
++        # dense FFN layers (the first moe_start_layer blocks)
++        if ".ffn." in name:
++            if name.endswith(".ffn.gate.weight"):
++                yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.FFN_GATE, bid), bid)
++            elif name.endswith(".ffn.up.weight"):
++                yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.FFN_UP, bid), bid)
++            elif name.endswith(".ffn.down.weight"):
++                yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.FFN_DOWN, bid), bid)
++            else:
++                raise ValueError(f"Unexpected dense FFN tensor {name!r}")
++            return
++
++        # MoE router: [n_expert, n_embd] -> ffn_gate_inp [n_embd, n_expert]
++        # (the writer's dim reversal performs the transpose)
++        if name.endswith(".moe.gate.weight"):
++            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.FFN_GATE_INP, bid), bid)
++            return
++
++        # routed + shared experts: buffer per layer, then stack along dim 0
++        if ".moe.experts." in name or ".moe.shared." in name:
++            assert bid is not None
++            if self._experts is None:
++                self._experts = [{} for _ in range(self.block_count)]
++            self._experts[bid][name] = data_torch
++
++            n_experts = self.hparams["n_experts"]
++            n_shared = self.hparams["n_shared_experts"]
++            if len(self._experts[bid]) >= 3 * (n_experts + n_shared):
++                for suffix, tname in (("gate", gguf.MODEL_TENSOR.FFN_GATE_EXP),
++                                      ("up",   gguf.MODEL_TENSOR.FFN_UP_EXP),
++                                      ("down", gguf.MODEL_TENSOR.FFN_DOWN_EXP)):
++                    datas = [self._experts[bid].pop(f"blocks.{bid}.moe.experts.{e}.{suffix}.weight")
++                             for e in range(n_experts)]
++                    yield from super().modify_tensors(torch.stack(datas, dim=0), self.format_tensor_name(tname, bid), bid)
++
++                for suffix, tname in (("gate", gguf.MODEL_TENSOR.FFN_GATE_SHEXP),
++                                      ("up",   gguf.MODEL_TENSOR.FFN_UP_SHEXP),
++                                      ("down", gguf.MODEL_TENSOR.FFN_DOWN_SHEXP)):
++                    datas = [self._experts[bid].pop(f"blocks.{bid}.moe.shared.{s}.{suffix}.weight")
++                             for s in range(n_shared)]
++                    shared = torch.stack(datas, dim=0)
++                    if shared.shape[0] == 1:
++                        shared = shared[0]  # a single shared expert is a plain 2D tensor
++                    yield from super().modify_tensors(shared, self.format_tensor_name(tname, bid), bid)
++            return
++
++        raise ValueError(f"Unexpected tensor {name!r}")
++
++    def prepare_tensors(self):
++        super().prepare_tensors()
++        if self._experts is not None:
++            experts = [k for d in self._experts for k in d.keys()]
++            if len(experts) > 0:
++                raise ValueError(f"Unprocessed experts: {experts}")
+\ No newline at end of file
 diff --git a/gguf-py/gguf/constants.py b/gguf-py/gguf/constants.py
-index d6e855d..f704e6f 100644
+index d6e855d7b..f704e6f5d 100644
 --- a/gguf-py/gguf/constants.py
 +++ b/gguf-py/gguf/constants.py
 @@ -436,6 +436,7 @@ class Keys:
@@ -67,7 +259,7 @@ index d6e855d..f704e6f 100644
  
  MODEL_TENSORS[MODEL_ARCH.GLM_LOOP] = [
 diff --git a/gguf-py/gguf/gguf_writer.py b/gguf-py/gguf/gguf_writer.py
-index 41802a3..27c7243 100644
+index 41802a312..27c724304 100644
 --- a/gguf-py/gguf/gguf_writer.py
 +++ b/gguf-py/gguf/gguf_writer.py
 @@ -1493,6 +1493,9 @@ class GGUFWriter:
@@ -81,7 +273,7 @@ index 41802a3..27c7243 100644
          self.add_array(Keys.Tokenizer.PRECOMPILED_CHARSMAP, charsmap)
  
 diff --git a/include/llama.h b/include/llama.h
-index 8b2afec..5b1068a 100644
+index 8b2afec88..5b1068a2c 100644
 --- a/include/llama.h
 +++ b/include/llama.h
 @@ -1304,6 +1304,9 @@ extern "C" {
@@ -95,7 +287,7 @@ index 8b2afec..5b1068a 100644
      LLAMA_API const llama_token * llama_vocab_get_suppress_tokens(const struct llama_vocab * vocab, int32_t * n_suppress_tokens);
  
 diff --git a/src/llama-arch.cpp b/src/llama-arch.cpp
-index ec970be..09eb714 100644
+index ec970be6d..09eb714f9 100644
 --- a/src/llama-arch.cpp
 +++ b/src/llama-arch.cpp
 @@ -200,6 +200,7 @@ static const std::map<llm_arch, const char *> LLM_ARCH_NAMES = {
@@ -115,7 +307,7 @@ index ec970be..09eb714 100644
      { LLM_KV_TOKENIZER_HF_JSON,                  "tokenizer.huggingface.json"              },
      { LLM_KV_TOKENIZER_RWKV,                     "tokenizer.rwkv.world"                    },
 diff --git a/src/llama-arch.h b/src/llama-arch.h
-index a6eaa8a..989aa2b 100644
+index a6eaa8a82..989aa2b70 100644
 --- a/src/llama-arch.h
 +++ b/src/llama-arch.h
 @@ -204,6 +204,7 @@ enum llm_arch {
@@ -135,7 +327,7 @@ index a6eaa8a..989aa2b 100644
      LLM_KV_TOKENIZER_HF_JSON,
      LLM_KV_TOKENIZER_RWKV,
 diff --git a/src/llama-model.cpp b/src/llama-model.cpp
-index 2ad84fe..7de46eb 100644
+index 2ad84fe1a..7de46eb0d 100644
 --- a/src/llama-model.cpp
 +++ b/src/llama-model.cpp
 @@ -421,6 +421,8 @@ static llama_model * llama_model_mapping(llm_arch arch, const llama_model_params
@@ -156,7 +348,7 @@ index 2ad84fe..7de46eb 100644
          case LLM_ARCH_BAILINGMOE3:
              // VL files carry mrope sections; text-only files keep NORM rope
 diff --git a/src/llama-vocab.cpp b/src/llama-vocab.cpp
-index 0f06ec3..efe8ba3 100644
+index 0f06ec3cf..1e13263fe 100644
 --- a/src/llama-vocab.cpp
 +++ b/src/llama-vocab.cpp
 @@ -2472,6 +2472,7 @@ struct llama_vocab::impl {
@@ -167,18 +359,7 @@ index 0f06ec3..efe8ba3 100644
      bool escape_whitespaces         = true;
      bool treat_whitespace_as_suffix = false;
  
-@@ -2887,6 +2888,10 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
-                     tokenizer_pre == "whitespace") {
-                 pre_type = LLAMA_VOCAB_PRE_TYPE_WHITESPACE;
-                 normalizer_opts.lowercase = false;
-+                // HF tokenizers with a whitespace pre-tokenizer decode by plain
-+                // space-joining with no cleanup ("কে ?", "don ' t"), so the BPE
-+                // default punctuation cleanup must stay off for parity.
-+                clean_spaces = false;
-             } else if (
-                     tokenizer_pre == "refact") {
-                 pre_type = LLAMA_VOCAB_PRE_TYPE_REFACT;
-@@ -3147,6 +3152,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
+@@ -3147,6 +3148,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
          ml.get_key(LLM_KV_TOKENIZER_ADD_PREFIX,      add_space_prefix,         false);
          ml.get_key(LLM_KV_TOKENIZER_REMOVE_EXTRA_WS, remove_extra_whitespaces, false);
          ml.get_key(LLM_KV_TOKENIZER_CLEAN_SPACES,    clean_spaces,             false);
@@ -186,20 +367,20 @@ index 0f06ec3..efe8ba3 100644
      }
  
      const int token_idx = gguf_find_key(ctx, kv(LLM_KV_TOKENIZER_LIST).c_str());
-@@ -4451,7 +4457,11 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
+@@ -4451,7 +4453,11 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
                      return _try_copy(token_text.data(), token_text.size());
                  }
                  if (attr & LLAMA_TOKEN_ATTR_NORMAL) {
 -                    if (pre_type == LLAMA_VOCAB_PRE_TYPE_SOPRANO) {
-+                    // SOPRANO and the whitespace pre-type (jina-v2-base-zh, oblik)
-+                    // store raw UTF-8 pieces, not GPT-2-style byte escapes, so
-+                    // they must not go through llama_decode_text
-+                    if (pre_type == LLAMA_VOCAB_PRE_TYPE_SOPRANO ||
-+                        pre_type == LLAMA_VOCAB_PRE_TYPE_WHITESPACE) {
++                    // SOPRANO and HF-style space-join models (oblik) store the
++                    // pieces as literal text, so they must not go through
++                    // llama_decode_text; other BPE vocabularies (GPT-2,
++                    // jina-v2-base-zh) store byte-escaped pieces and need it.
++                    if (pre_type == LLAMA_VOCAB_PRE_TYPE_SOPRANO || space_join) {
                          return _try_copy(token_text.data(), token_text.size());
                      }
                      if (escape_whitespaces) {
-@@ -4557,20 +4567,51 @@ int32_t llama_vocab::impl::detokenize(
+@@ -4557,20 +4563,51 @@ int32_t llama_vocab::impl::detokenize(
      bool remove_first_space = (type == LLAMA_VOCAB_TYPE_BPE || type == LLAMA_VOCAB_TYPE_SPM) &&
          metaspace_prepend_scheme == LLAMA_METASPACE_PREPEND_SCHEME_FIRST;
  
@@ -252,7 +433,7 @@ index 0f06ec3..efe8ba3 100644
          }
      }
  
-@@ -4906,6 +4947,10 @@ bool llama_vocab::get_remove_extra_whitespaces() const {
+@@ -4906,6 +4943,10 @@ bool llama_vocab::get_remove_extra_whitespaces() const {
      return pimpl->remove_extra_whitespaces;
  }
  
@@ -263,7 +444,7 @@ index 0f06ec3..efe8ba3 100644
  bool llama_vocab::get_escape_whitespaces() const {
      return pimpl->escape_whitespaces;
  }
-@@ -5093,6 +5138,10 @@ bool llama_vocab_get_add_bos(const struct llama_vocab * vocab) {
+@@ -5093,6 +5134,10 @@ bool llama_vocab_get_add_bos(const struct llama_vocab * vocab) {
      return vocab->get_add_bos();
  }
  
@@ -275,7 +456,7 @@ index 0f06ec3..efe8ba3 100644
      return vocab->get_add_eos();
  }
 diff --git a/src/llama-vocab.h b/src/llama-vocab.h
-index 0c4f6ef..1ffe1b3 100644
+index 0c4f6efa3..1ffe1b3a9 100644
 --- a/src/llama-vocab.h
 +++ b/src/llama-vocab.h
 @@ -178,6 +178,7 @@ struct llama_vocab {
@@ -287,7 +468,7 @@ index 0c4f6ef..1ffe1b3 100644
      bool get_treat_whitespace_as_suffix() const;
      enum llama_metaspace_prepend_scheme get_metaspace_prepend_scheme() const;
 diff --git a/src/models/models.h b/src/models/models.h
-index 60c9065..6bc13d3 100644
+index 60c906517..6bc13d396 100644
 --- a/src/models/models.h
 +++ b/src/models/models.h
 @@ -3851,3 +3851,18 @@ struct llama_model_domyn_edge : public llama_model_base {
@@ -309,11 +490,216 @@ index 60c9065..6bc13d3 100644
 +
 +    std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
 +};
+diff --git a/src/models/oblik.cpp b/src/models/oblik.cpp
+new file mode 100644
+index 000000000..7f391a3a9
+--- /dev/null
++++ b/src/models/oblik.cpp
+@@ -0,0 +1,198 @@
++#include "models.h"
++
++// Oblik: Bengali + English MoE language model, ~1.08B total / ~417M active.
++// Reference implementation: FM repo model/oblik_model.py.
++// - 16 transformer layers; the first moe_start_layer (2) are dense FFN,
++//   the remaining 14 are MoE: 8 routed experts (softmax gating over all
++//   experts, top-2, weights renormalized after selection) plus 1 ungated
++//   shared expert added plainly to the routed output.
++// - GQA attention: 16 query heads, 4 key/value heads, head_dim 128, no bias.
++// - RoPE rotates consecutive pairs (theta 10000) -> LLAMA_ROPE_TYPE_NORM.
++// - RMSNorm eps 1e-6; embeddings untied.
++
++void llama_model_oblik::load_arch_hparams(llama_model_loader & ml) {
++    ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, hparams.f_norm_rms_eps);
++
++    // MoE parameters
++    ml.get_key_or_arr(LLM_KV_EXPERT_FEED_FORWARD_LENGTH, hparams.n_ff_exp_arr, hparams.n_layer_all);
++    ml.get_key(LLM_KV_EXPERT_SHARED_COUNT,               hparams.n_expert_shared);
++    ml.get_key(LLM_KV_LEADING_DENSE_BLOCK_COUNT,         hparams.n_layer_dense_lead, false);
++    ml.get_key(LLM_KV_EXPERT_GATING_FUNC,                hparams.expert_gating_func);
++
++    // expert_weights_scale: oblik renormalizes the selected expert weights
++    // instead of scaling them; the converter omits the key, so the 0.0f
++    // default applies and build_moe_ffn performs no scaling.
++}
++
++void llama_model_oblik::load_arch_tensors(llama_model_loader &) {
++    LLAMA_LOAD_LOCALS;
++
++    tok_embd = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), {n_embd, n_vocab}, 0);
++
++    // output
++    output_norm = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM, "weight"), {n_embd}, 0);
++    output      = create_tensor(tn(LLM_TENSOR_OUTPUT,      "weight"), {n_embd, n_vocab}, 0);
++
++    if (hparams.n_expert == 0) {
++        throw std::runtime_error("n_expert must be > 0 for OBLIK");
++    }
++
++    // shared expert intermediate size: expert_dim * n_shared_experts
++    const int64_t n_ff_shexp = hparams.n_ff_exp() * (hparams.n_expert_shared > 0 ? hparams.n_expert_shared : 1);
++
++    for (int i = 0; i < n_layer; ++i) {
++        auto & layer = layers[i];
++
++        layer.attn_norm = create_tensor(tn(LLM_TENSOR_ATTN_NORM, "weight", i), {n_embd}, 0);
++
++        create_tensor_qkv(layer, i, n_embd, n_embd, n_embd_gqa, n_embd_gqa, 0);
++        layer.wo = create_tensor(tn(LLM_TENSOR_ATTN_OUT, "weight", i), {n_embd, n_embd}, 0);
++
++        layer.ffn_norm = create_tensor(tn(LLM_TENSOR_FFN_NORM, "weight", i), {n_embd}, 0);
++
++        if (i < (int) hparams.n_layer_dense_lead) {
++            // dense FFN layers (the first moe_start_layer blocks)
++            layer.ffn_gate = create_tensor(tn(LLM_TENSOR_FFN_GATE, "weight", i), {n_embd, n_ff}, 0);
++            layer.ffn_down = create_tensor(tn(LLM_TENSOR_FFN_DOWN, "weight", i), {n_ff, n_embd}, 0);
++            layer.ffn_up   = create_tensor(tn(LLM_TENSOR_FFN_UP,   "weight", i), {n_embd, n_ff}, 0);
++        } else {
++            // MoE layers
++            const int64_t n_ff_exp = hparams.n_ff_exp();
++
++            layer.ffn_gate_inp = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP, "weight", i), {n_embd, n_expert}, 0);
++
++            layer.ffn_gate_exps = create_tensor(tn(LLM_TENSOR_FFN_GATE_EXPS, "weight", i), {n_embd, n_ff_exp, n_expert}, 0);
++            layer.ffn_down_exps = create_tensor(tn(LLM_TENSOR_FFN_DOWN_EXPS, "weight", i), {n_ff_exp, n_embd, n_expert}, 0);
++            layer.ffn_up_exps   = create_tensor(tn(LLM_TENSOR_FFN_UP_EXPS,   "weight", i), {n_embd, n_ff_exp, n_expert}, 0);
++
++            // shared expert: ungated, added plainly to the routed output
++            layer.ffn_gate_shexp = create_tensor(tn(LLM_TENSOR_FFN_GATE_SHEXP, "weight", i), {n_embd, n_ff_shexp}, TENSOR_NOT_REQUIRED);
++            layer.ffn_down_shexp = create_tensor(tn(LLM_TENSOR_FFN_DOWN_SHEXP, "weight", i), {n_ff_shexp, n_embd}, TENSOR_NOT_REQUIRED);
++            layer.ffn_up_shexp   = create_tensor(tn(LLM_TENSOR_FFN_UP_SHEXP,   "weight", i), {n_embd, n_ff_shexp}, TENSOR_NOT_REQUIRED);
++        }
++    }
++}
++
++std::unique_ptr<llm_graph_context> llama_model_oblik::build_arch_graph(const llm_graph_params & params) const {
++    return std::make_unique<graph>(params);
++}
++
++llama_model_oblik::graph::graph(const llm_graph_params & params) : llm_graph_context(params) {
++    const int64_t n_embd_head = hparams.n_embd_head_v();
++
++    GGML_ASSERT(n_embd_head == hparams.n_embd_head_k());
++    GGML_ASSERT(n_embd_head == n_rot);
++
++    ggml_tensor * cur;
++    ggml_tensor * inpL;
++
++    inpL = build_inp_embd(model.tok_embd);
++
++    // inp_pos - contains the positions
++    ggml_tensor * inp_pos = build_inp_pos();
++
++    auto * inp_attn = build_attn_inp_kv();
++
++    ggml_tensor * inp_out_ids = build_inp_out_ids();
++
++    for (int il = 0; il < n_layer; ++il) {
++        ggml_tensor * inpSA = inpL;
++
++        // norm
++        cur = build_norm(inpL,
++                model.layers[il].attn_norm, NULL,
++                LLM_NORM_RMS, il);
++        cb(cur, "attn_norm", il);
++
++        // self-attention
++        {
++            // compute Q and K and RoPE them
++            auto [Qcur, Kcur, Vcur] = build_qkv(model.layers[il], cur,
++                    n_embd_head, n_head, n_head_kv, il);
++
++            Qcur = build_rope(Qcur, inp_pos, il);
++            Kcur = build_rope(Kcur, inp_pos, il);
++
++            cb(Qcur, "Qcur", il);
++            cb(Kcur, "Kcur", il);
++            cb(Vcur, "Vcur", il);
++
++            cur = build_attn(inp_attn,
++                    model.layers[il].wo, model.layers[il].wo_b,
++                    Qcur, Kcur, Vcur, nullptr, nullptr, nullptr, 1.0f/sqrtf(float(n_embd_head)), il);
++        }
++        if (il == n_layer - 1 && inp_out_ids) {
++            cur   = ggml_get_rows(ctx0,   cur, inp_out_ids);
++            inpSA = ggml_get_rows(ctx0, inpSA, inp_out_ids);
++        }
++        ggml_tensor * ffn_inp = ggml_add(ctx0, cur, inpSA);
++        cb(ffn_inp, "ffn_inp", il);
++
++        // norm
++        cur = build_norm(ffn_inp,
++                model.layers[il].ffn_norm, NULL,
++                LLM_NORM_RMS, il);
++        cb(cur, "ffn_norm", il);
++
++        if (il < (int) hparams.n_layer_dense_lead) {
++            // dense FFN layer
++            cur = build_ffn(cur,
++                    model.layers[il].ffn_up, NULL,
++                    model.layers[il].ffn_gate, NULL,
++                    model.layers[il].ffn_down, NULL,
++                    NULL, LLM_FFN_SILU, LLM_FFN_PAR, il);
++            cb(cur, "ffn_out", il);
++        } else {
++            // MoE layer: softmax over all experts, top-k selection,
++            // weights renormalized after selection (norm_w = true)
++            ggml_tensor * moe_out = build_moe_ffn(cur,
++                    model.layers[il].ffn_gate_inp,
++                    model.layers[il].ffn_up_exps,
++                    model.layers[il].ffn_gate_exps,
++                    model.layers[il].ffn_down_exps,
++                    nullptr,
++                    hparams.n_expert,
++                    hparams.n_expert_used(),
++                    LLM_FFN_SILU,
++                    true,
++                    hparams.expert_weights_scale,
++                    (llama_expert_gating_func_type) hparams.expert_gating_func,
++                    il);
++            cb(moe_out, "ffn_moe_out", il);
++
++            // shared expert: ungated, added plainly
++            {
++                ggml_tensor * ffn_shexp = build_ffn(cur,
++                        model.layers[il].ffn_up_shexp, NULL,
++                        model.layers[il].ffn_gate_shexp, NULL,
++                        model.layers[il].ffn_down_shexp, NULL,
++                        NULL, LLM_FFN_SILU, LLM_FFN_PAR, il);
++                cb(ffn_shexp, "ffn_shexp", il);
++
++                cur = ggml_add(ctx0, moe_out, ffn_shexp);
++                cb(cur, "ffn_out", il);
++            }
++        }
++        cur = ggml_add(ctx0, cur, ffn_inp);
++
++        cur = build_cvec(cur, il);
++        cb(cur, "l_out", il);
++
++        // input for next layer
++        inpL = cur;
++    }
++    cur = inpL;
++
++    cur = build_norm(cur,
++            model.output_norm, NULL,
++            LLM_NORM_RMS, -1);
++
++    cb(cur, "result_norm", -1);
++    res->t_embd = cur;
++
++    // lm_head
++    cur = build_lora_mm(model.output, cur);
++
++    cb(cur, "result_output", -1);
++    res->t_logits = cur;
++}
+\ No newline at end of file
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 02467d7..61b37e9 100644
+index 02467d7f6..11f839512 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -2413,7 +2413,18 @@ private:
+@@ -2413,7 +2413,19 @@ private:
  
      bool process_token(completion_token_output & result, server_slot & slot) {
          // remember which tokens were sampled - used for repetition penalties during sampling
@@ -321,10 +707,11 @@ index 02467d7..61b37e9 100644
 +        std::string token_str = result.text_to_send;
 +
 +        // space_join: join rendered pieces with a single space (HF-style decode).
-+        // The separator goes before every rendered piece except the first, so
-+        // the first generated token carries no leading space, matching batch
-+        // detokenization of the full prompt + generation sequence. Suppressed
-+        // tokens (empty token_str) never consume a separator either.
++        // slot.generated.text holds only the generated tokens, so the separator
++        // goes before every rendered piece after the first one; the stream then
++        // matches the space-joined rendering of the generated suffix of the full
++        // prompt + generation sequence. Suppressed tokens (empty token_str) never
++        // consume a separator.
 +        if (llama_vocab_get_space_join(vocab) && !token_str.empty() && !slot.generated.text.empty()) {
 +            token_str.insert(token_str.begin(), ' ');
 +            result.text_to_send = token_str;
@@ -333,24 +720,28 @@ index 02467d7..61b37e9 100644
          slot.sampled = result.tok;
  
          slot.generated.append(token_str, result.tok);
-@@ -6980,7 +6991,20 @@ void server_routes::init_routes() {
+@@ -6980,7 +6992,24 @@ void server_routes::init_routes() {
          std::string content;
          if (body.count("tokens") != 0) {
              const llama_tokens tokens = body.at("tokens").get<llama_tokens>();
 -            content = tokens_to_str(ctx_server.vocab, tokens);
-+            // use the canonical detokenizer so space-join (HF-style decode) and
-+            // special-token rendering match the generation path; a size probe
-+            // with text=nullptr is safe because impl::detokenize guards every
-+            // write behind avail > 0
-+            const int32_t probe = llama_detokenize(
-+                    ctx_server.vocab, tokens.data(), (int32_t) tokens.size(),
-+                    nullptr, 0, false, true);
-+            const size_t n_chars = probe > 0 ? (size_t) probe : (size_t)(-probe);
-+            content.resize(n_chars);
-+            if (n_chars > 0) {
-+                llama_detokenize(
++            if (llama_vocab_get_space_join(ctx_server.vocab)) {
++                // space-join (HF-style decode): use the canonical detokenizer so
++                // the output matches the batch detokenization used for generation;
++                // a size probe with text=nullptr is safe because impl::detokenize
++                // guards every write behind avail > 0
++                const int32_t probe = llama_detokenize(
 +                        ctx_server.vocab, tokens.data(), (int32_t) tokens.size(),
-+                        &content[0], (int32_t) n_chars, false, true);
++                        nullptr, 0, false, true);
++                const size_t n_chars = probe > 0 ? (size_t) probe : (size_t)(-probe);
++                content.resize(n_chars);
++                if (n_chars > 0) {
++                    llama_detokenize(
++                            ctx_server.vocab, tokens.data(), (int32_t) tokens.size(),
++                            &content[0], (int32_t) n_chars, false, true);
++                }
++            } else {
++                content = tokens_to_str(ctx_server.vocab, tokens);
 +            }
          }
  
