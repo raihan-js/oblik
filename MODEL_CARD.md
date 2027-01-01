@@ -20,6 +20,31 @@ tags:
 **Colab (free, no install):**
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/raihan-js/oblik/blob/main/notebooks/oblik_demo.ipynb)
 
+### Run it locally
+
+The repo ships a quantized GGUF (`oblik-q4_k_m.gguf`, ~665 MB) that runs on a
+laptop CPU via llama.cpp — no GPU and no account needed. Oblik is a custom
+architecture, so the llama.cpp support ships with this repo (`llama-port/`)
+instead of waiting on an upstream release — one command clones, patches and
+builds it:
+
+```bash
+git clone https://github.com/raihan-js/oblik.git
+cd oblik/llama-port
+./apply.sh                      # clones llama.cpp, applies the Oblik port, builds
+
+# fetch the quantized weights and generate
+curl -L -o oblik-q4_k_m.gguf \
+  https://huggingface.co/raihan-js/oblik/resolve/main/oblik-q4_k_m.gguf
+./llama.cpp/build/bin/llama-cli -m oblik-q4_k_m.gguf -p "আমি বাংলায়" -n 64
+```
+
+`llama-server` (same `build/bin/` folder) serves an OpenAI-compatible API and a
+small web UI on `http://localhost:8080`. Sampling defaults come from
+`generation_config.json`: temperature 0.8, top-p 0.95, top-k off,
+repeat-penalty 1.15 — the penalty is on by default because Oblik loops without
+it.
+
 **Or from Python** — the repo ships its own model definition, so
 `trust_remote_code` is all it takes (needs `transformers`):
 

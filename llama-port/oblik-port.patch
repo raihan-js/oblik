@@ -1,0 +1,357 @@
+diff --git a/conversion/__init__.py b/conversion/__init__.py
+index e037e71..eb1c13d 100644
+--- a/conversion/__init__.py
++++ b/conversion/__init__.py
+@@ -262,6 +262,7 @@ TEXT_MODEL_MAP: dict[str, str] = {
+     "NeoBERTForSequenceClassification": "bert",
+     "NeoBERTLMHead": "bert",
+     "NomicBertModel": "bert",
++    "OblikForCausalLM": "oblik",
+     "OLMoForCausalLM": "olmo",
+     "Olmo2ForCausalLM": "olmo",
+     "Olmo3ForCausalLM": "olmo",
+diff --git a/gguf-py/gguf/constants.py b/gguf-py/gguf/constants.py
+index d6e855d..f704e6f 100644
+--- a/gguf-py/gguf/constants.py
++++ b/gguf-py/gguf/constants.py
+@@ -436,6 +436,7 @@ class Keys:
+         ADD_PREFIX           = "tokenizer.ggml.add_space_prefix"
+         REMOVE_EXTRA_WS      = "tokenizer.ggml.remove_extra_whitespaces"
+         CLEAN_SPACES         = "tokenizer.ggml.clean_spaces"
++        SPACE_JOIN           = "tokenizer.ggml.space_join"
+         PRECOMPILED_CHARSMAP = "tokenizer.ggml.precompiled_charsmap"
+         SUPPRESS_TOKENS      = "tokenizer.ggml.suppress_tokens"
+         HF_JSON              = "tokenizer.huggingface.json"
+@@ -823,6 +824,7 @@ class MODEL_ARCH(IntEnum):
+     INKLING2         = auto()
+     INKLING2_LOOP    = auto()
+     DOMYN_EDGE       = auto()
++    OBLIK            = auto()
+ 
+ 
+ class VISION_PROJECTOR_TYPE(IntEnum):
+@@ -1889,6 +1891,7 @@ MODEL_ARCH_NAMES: dict[MODEL_ARCH, str] = {
+     MODEL_ARCH.INKLING2:         "inkling2",
+     MODEL_ARCH.INKLING2_LOOP:    "inkling2_loop",
+     MODEL_ARCH.DOMYN_EDGE:       "domynedge",
++    MODEL_ARCH.OBLIK:            "oblik",
+ }
+ 
+ VISION_PROJECTOR_TYPE_NAMES: dict[VISION_PROJECTOR_TYPE, str] = {
+@@ -7785,6 +7788,27 @@ MODEL_TENSORS: dict[MODEL_ARCH, list[MODEL_TENSOR]] = {
+         MODEL_TENSOR.FFN_GATE,
+         MODEL_TENSOR.OUTPUT_NORM,
+     ],
++    MODEL_ARCH.OBLIK: [
++        MODEL_TENSOR.TOKEN_EMBD,
++        MODEL_TENSOR.OUTPUT_NORM,
++        MODEL_TENSOR.OUTPUT,
++        MODEL_TENSOR.ATTN_NORM,
++        MODEL_TENSOR.ATTN_Q,
++        MODEL_TENSOR.ATTN_K,
++        MODEL_TENSOR.ATTN_V,
++        MODEL_TENSOR.ATTN_OUT,
++        MODEL_TENSOR.FFN_NORM,
++        MODEL_TENSOR.FFN_GATE,
++        MODEL_TENSOR.FFN_DOWN,
++        MODEL_TENSOR.FFN_UP,
++        MODEL_TENSOR.FFN_GATE_INP,
++        MODEL_TENSOR.FFN_GATE_EXP,
++        MODEL_TENSOR.FFN_DOWN_EXP,
++        MODEL_TENSOR.FFN_UP_EXP,
++        MODEL_TENSOR.FFN_GATE_SHEXP,
++        MODEL_TENSOR.FFN_DOWN_SHEXP,
++        MODEL_TENSOR.FFN_UP_SHEXP,
++    ],
+ }
+ 
+ MODEL_TENSORS[MODEL_ARCH.GLM_LOOP] = [
+diff --git a/gguf-py/gguf/gguf_writer.py b/gguf-py/gguf/gguf_writer.py
+index 41802a3..27c7243 100644
+--- a/gguf-py/gguf/gguf_writer.py
++++ b/gguf-py/gguf/gguf_writer.py
+@@ -1493,6 +1493,9 @@ class GGUFWriter:
+     def add_clean_spaces(self, value: bool) -> None:
+         self.add_bool(Keys.Tokenizer.CLEAN_SPACES, value)
+ 
++    def add_space_join(self, value: bool) -> None:
++        self.add_bool(Keys.Tokenizer.SPACE_JOIN, value)
++
+     def add_precompiled_charsmap(self, charsmap: bytes) -> None:
+         self.add_array(Keys.Tokenizer.PRECOMPILED_CHARSMAP, charsmap)
+ 
+diff --git a/include/llama.h b/include/llama.h
+index 8b2afec..5b1068a 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -1304,6 +1304,9 @@ extern "C" {
+     LLAMA_API bool llama_vocab_get_add_eos(const struct llama_vocab * vocab);
+     LLAMA_API bool llama_vocab_get_add_sep(const struct llama_vocab * vocab);
+ 
++    // whether rendered token pieces should be joined with a single space (gguf key: tokenizer.ggml.space_join)
++    LLAMA_API bool llama_vocab_get_space_join(const struct llama_vocab * vocab);
++
+     // model-specific suppress tokens (gguf key: tokenizer.ggml.suppress_tokens)
+     LLAMA_API const llama_token * llama_vocab_get_suppress_tokens(const struct llama_vocab * vocab, int32_t * n_suppress_tokens);
+ 
+diff --git a/src/llama-arch.cpp b/src/llama-arch.cpp
+index ec970be..09eb714 100644
+--- a/src/llama-arch.cpp
++++ b/src/llama-arch.cpp
+@@ -200,6 +200,7 @@ static const std::map<llm_arch, const char *> LLM_ARCH_NAMES = {
+     { LLM_ARCH_INKLING2,         "inkling2"         },
+     { LLM_ARCH_INKLING2_LOOP,    "inkling2_loop"    },
+     { LLM_ARCH_DOMYN_EDGE,       "domynedge"        },
++    { LLM_ARCH_OBLIK,            "oblik"            },
+     { LLM_ARCH_UNKNOWN,          "(unknown)"        },
+ };
+ 
+@@ -521,6 +522,7 @@ static const std::map<llm_kv, const char *> LLM_KV_NAMES = {
+     { LLM_KV_TOKENIZER_ADD_PREFIX,               "tokenizer.ggml.add_space_prefix"         },
+     { LLM_KV_TOKENIZER_REMOVE_EXTRA_WS,          "tokenizer.ggml.remove_extra_whitespaces" },
+     { LLM_KV_TOKENIZER_CLEAN_SPACES,             "tokenizer.ggml.clean_spaces"             },
++    { LLM_KV_TOKENIZER_SPACE_JOIN,               "tokenizer.ggml.space_join"               },
+     { LLM_KV_TOKENIZER_PRECOMPILED_CHARSMAP,     "tokenizer.ggml.precompiled_charsmap"     },
+     { LLM_KV_TOKENIZER_HF_JSON,                  "tokenizer.huggingface.json"              },
+     { LLM_KV_TOKENIZER_RWKV,                     "tokenizer.rwkv.world"                    },
+diff --git a/src/llama-arch.h b/src/llama-arch.h
+index a6eaa8a..989aa2b 100644
+--- a/src/llama-arch.h
++++ b/src/llama-arch.h
+@@ -204,6 +204,7 @@ enum llm_arch {
+     LLM_ARCH_INKLING2,
+     LLM_ARCH_INKLING2_LOOP,
+     LLM_ARCH_DOMYN_EDGE,
++    LLM_ARCH_OBLIK,
+     LLM_ARCH_UNKNOWN,
+ };
+ 
+@@ -471,6 +472,7 @@ enum llm_kv {
+     LLM_KV_TOKENIZER_ADD_PREFIX,
+     LLM_KV_TOKENIZER_REMOVE_EXTRA_WS,
+     LLM_KV_TOKENIZER_CLEAN_SPACES,
++    LLM_KV_TOKENIZER_SPACE_JOIN,
+     LLM_KV_TOKENIZER_PRECOMPILED_CHARSMAP,
+     LLM_KV_TOKENIZER_HF_JSON,
+     LLM_KV_TOKENIZER_RWKV,
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 2ad84fe..7de46eb 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -421,6 +421,8 @@ static llama_model * llama_model_mapping(llm_arch arch, const llama_model_params
+             return new llama_model_bienenelfe1(params);
+         case LLM_ARCH_DOMYN_EDGE:
+             return new llama_model_domyn_edge(params);
++        case LLM_ARCH_OBLIK:
++            return new llama_model_oblik(params);
+         default:
+             throw std::runtime_error(std::string("unsupported model architecture: '") + llm_arch_name(arch) + "'");
+     }
+@@ -3534,6 +3536,7 @@ llama_rope_type llama_model_rope_type(const llama_model * model) {
+         case LLM_ARCH_LIMITE:
+         case LLM_ARCH_TINY_VOCA:
+         case LLM_ARCH_ERGO:
++        case LLM_ARCH_OBLIK: // rotates consecutive pairs, matching the reference implementation
+             return LLAMA_ROPE_TYPE_NORM;
+         case LLM_ARCH_BAILINGMOE3:
+             // VL files carry mrope sections; text-only files keep NORM rope
+diff --git a/src/llama-vocab.cpp b/src/llama-vocab.cpp
+index 0f06ec3..efe8ba3 100644
+--- a/src/llama-vocab.cpp
++++ b/src/llama-vocab.cpp
+@@ -2472,6 +2472,7 @@ struct llama_vocab::impl {
+     bool ignore_merges              = false;
+     bool clean_spaces               = false;  // clean_up_tokenization_spaces
+     bool remove_extra_whitespaces   = false;
++    bool space_join                 = false;  // join rendered token pieces with a single space (HF-style detokenization)
+     bool escape_whitespaces         = true;
+     bool treat_whitespace_as_suffix = false;
+ 
+@@ -2887,6 +2888,10 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
+                     tokenizer_pre == "whitespace") {
+                 pre_type = LLAMA_VOCAB_PRE_TYPE_WHITESPACE;
+                 normalizer_opts.lowercase = false;
++                // HF tokenizers with a whitespace pre-tokenizer decode by plain
++                // space-joining with no cleanup ("কে ?", "don ' t"), so the BPE
++                // default punctuation cleanup must stay off for parity.
++                clean_spaces = false;
+             } else if (
+                     tokenizer_pre == "refact") {
+                 pre_type = LLAMA_VOCAB_PRE_TYPE_REFACT;
+@@ -3147,6 +3152,7 @@ void llama_vocab::impl::load(llama_model_loader & ml, const LLM_KV & kv) {
+         ml.get_key(LLM_KV_TOKENIZER_ADD_PREFIX,      add_space_prefix,         false);
+         ml.get_key(LLM_KV_TOKENIZER_REMOVE_EXTRA_WS, remove_extra_whitespaces, false);
+         ml.get_key(LLM_KV_TOKENIZER_CLEAN_SPACES,    clean_spaces,             false);
++        ml.get_key(LLM_KV_TOKENIZER_SPACE_JOIN,      space_join,               false);
+     }
+ 
+     const int token_idx = gguf_find_key(ctx, kv(LLM_KV_TOKENIZER_LIST).c_str());
+@@ -4451,7 +4457,11 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
+                     return _try_copy(token_text.data(), token_text.size());
+                 }
+                 if (attr & LLAMA_TOKEN_ATTR_NORMAL) {
+-                    if (pre_type == LLAMA_VOCAB_PRE_TYPE_SOPRANO) {
++                    // SOPRANO and the whitespace pre-type (jina-v2-base-zh, oblik)
++                    // store raw UTF-8 pieces, not GPT-2-style byte escapes, so
++                    // they must not go through llama_decode_text
++                    if (pre_type == LLAMA_VOCAB_PRE_TYPE_SOPRANO ||
++                        pre_type == LLAMA_VOCAB_PRE_TYPE_WHITESPACE) {
+                         return _try_copy(token_text.data(), token_text.size());
+                     }
+                     if (escape_whitespaces) {
+@@ -4557,20 +4567,51 @@ int32_t llama_vocab::impl::detokenize(
+     bool remove_first_space = (type == LLAMA_VOCAB_TYPE_BPE || type == LLAMA_VOCAB_TYPE_SPM) &&
+         metaspace_prepend_scheme == LLAMA_METASPACE_PREPEND_SCHEME_FIRST;
+ 
++    // space_join: join rendered pieces with a single space (HF-style decode of a
++    // whitespace tokenizer). The first rendered piece gets no leading space; pieces
++    // that are suppressed (control/unknown tokens with special = false, or empty
++    // pieces) do not consume a separator. The decision depends only on the token
++    // sequence, so the sizing pass and the retry pass agree.
++    bool rendered_any = false;
++
+     for (int32_t i = 0; i < n_tokens; ++i) {
+         GGML_ASSERT(avail >= 0);
++
++        // token_to_piece returns 0 for CONTROL/UNKNOWN tokens (unless unparsing)
++        // and negative only when a nonempty piece does not fit, so "will this
++        // token render" is decidable before writing: the separator must go in
++        // BEFORE the piece, never after token_to_piece has written it.
++        const bool renders = unparse_special || !(token_get_attr(tokens[i]) & (LLAMA_TOKEN_ATTR_UNKNOWN | LLAMA_TOKEN_ATTR_CONTROL));
++        const bool need_space = space_join && rendered_any && renders;
++
++        if (need_space) {
++            if (avail > 0) {
++                text[0] = ' ';
++                ++total;
++                ++text;
++                --avail;
++            } else {
++                ++total; // separator does not fit; count it for the retry
++            }
++        }
++
+         int32_t n_chars = token_to_piece(tokens[i], text, avail, remove_space || remove_first_space, unparse_special);
+         remove_space = false;
+-        if (unparse_special || !(token_get_attr(tokens[i]) & (LLAMA_TOKEN_ATTR_UNKNOWN | LLAMA_TOKEN_ATTR_CONTROL))) {
++        if (renders) {
+             remove_first_space = false;
+         }
+         if (n_chars < 0) {
++            // the piece does not fit in the buffer; account for its size so the
++            // retry with the correct size writes everything (the separator, if
++            // any, was already accounted for above)
+             avail = 0;
+             total -= n_chars;
++            rendered_any = true;
+         } else if (n_chars > 0) {
+             avail -= n_chars;
+             text  += n_chars;
+             total += n_chars;
++            rendered_any = true;
+         }
+     }
+ 
+@@ -4906,6 +4947,10 @@ bool llama_vocab::get_remove_extra_whitespaces() const {
+     return pimpl->remove_extra_whitespaces;
+ }
+ 
++bool llama_vocab::get_space_join() const {
++    return pimpl->space_join;
++}
++
+ bool llama_vocab::get_escape_whitespaces() const {
+     return pimpl->escape_whitespaces;
+ }
+@@ -5093,6 +5138,10 @@ bool llama_vocab_get_add_bos(const struct llama_vocab * vocab) {
+     return vocab->get_add_bos();
+ }
+ 
++bool llama_vocab_get_space_join(const struct llama_vocab * vocab) {
++    return vocab->get_space_join();
++}
++
+ bool llama_vocab_get_add_eos(const struct llama_vocab * vocab) {
+     return vocab->get_add_eos();
+ }
+diff --git a/src/llama-vocab.h b/src/llama-vocab.h
+index 0c4f6ef..1ffe1b3 100644
+--- a/src/llama-vocab.h
++++ b/src/llama-vocab.h
+@@ -178,6 +178,7 @@ struct llama_vocab {
+     bool get_ignore_merges             () const;
+     bool get_clean_spaces              () const;
+     bool get_remove_extra_whitespaces  () const;
++    bool get_space_join                () const;
+     bool get_escape_whitespaces        () const;
+     bool get_treat_whitespace_as_suffix() const;
+     enum llama_metaspace_prepend_scheme get_metaspace_prepend_scheme() const;
+diff --git a/src/models/models.h b/src/models/models.h
+index 60c9065..6bc13d3 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -3851,3 +3851,18 @@ struct llama_model_domyn_edge : public llama_model_base {
+ 
+     std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
+ };
++
++// Oblik: Bengali + English MoE LM (see FM repo model/oblik_model.py).
++// GQA attention as qwen2moe; MoE FFN as kimi-linear (softmax gating, top-k 2,
++// renormalized weights, plus one ungated shared expert added plainly).
++struct llama_model_oblik : public llama_model_base {
++    llama_model_oblik(const struct llama_model_params & params) : llama_model_base(params) {}
++    void load_arch_hparams(llama_model_loader & ml) override;
++    void load_arch_tensors(llama_model_loader & ml) override;
++
++    struct graph : public llm_graph_context {
++        graph(const llm_graph_params & params);
++    };
++
++    std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
++};
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 02467d7..61b37e9 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -2413,7 +2413,18 @@ private:
+ 
+     bool process_token(completion_token_output & result, server_slot & slot) {
+         // remember which tokens were sampled - used for repetition penalties during sampling
+-        const std::string token_str = result.text_to_send;
++        std::string token_str = result.text_to_send;
++
++        // space_join: join rendered pieces with a single space (HF-style decode).
++        // The separator goes before every rendered piece except the first, so
++        // the first generated token carries no leading space, matching batch
++        // detokenization of the full prompt + generation sequence. Suppressed
++        // tokens (empty token_str) never consume a separator either.
++        if (llama_vocab_get_space_join(vocab) && !token_str.empty() && !slot.generated.text.empty()) {
++            token_str.insert(token_str.begin(), ' ');
++            result.text_to_send = token_str;
++        }
++
+         slot.sampled = result.tok;
+ 
+         slot.generated.append(token_str, result.tok);
+@@ -6980,7 +6991,20 @@ void server_routes::init_routes() {
+         std::string content;
+         if (body.count("tokens") != 0) {
+             const llama_tokens tokens = body.at("tokens").get<llama_tokens>();
+-            content = tokens_to_str(ctx_server.vocab, tokens);
++            // use the canonical detokenizer so space-join (HF-style decode) and
++            // special-token rendering match the generation path; a size probe
++            // with text=nullptr is safe because impl::detokenize guards every
++            // write behind avail > 0
++            const int32_t probe = llama_detokenize(
++                    ctx_server.vocab, tokens.data(), (int32_t) tokens.size(),
++                    nullptr, 0, false, true);
++            const size_t n_chars = probe > 0 ? (size_t) probe : (size_t)(-probe);
++            content.resize(n_chars);
++            if (n_chars > 0) {
++                llama_detokenize(
++                        ctx_server.vocab, tokens.data(), (int32_t) tokens.size(),
++                        &content[0], (int32_t) n_chars, false, true);
++            }
+         }
+ 
+         res->ok(json{{"content", std::move(content)}});

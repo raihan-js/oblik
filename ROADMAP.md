@@ -1,7 +1,8 @@
 # Oblik Roadmap
 
-**Status:** v1 shipped (weights + recipe + 12/12 eval, Apache 2.0). This document
-plans what comes next.
+**Status:** v1 shipped (weights + recipe + 12/12 eval, Apache 2.0). Wave 4 GGUF
+port shipped (quantized `oblik-q4_k_m.gguf` on HF + llama.cpp support in
+`llama-port/`). This document plans what comes next.
 
 **Ordering principle:** cheap/free work that compounds comes first. The ~$110
 training run (Wave 1) is deliberately scheduled *after* the data improvements
@@ -114,6 +115,14 @@ project — a bounded port.
 **Success bar:** `ollama run oblik` (or llama-cli) produces coherent Bengali
 continuations from a quantized checkpoint.
 
+**Status (done):** the GGUF half shipped. A from-scratch llama.cpp port lives in
+`llama-port/` (converter + `src/models/oblik.cpp` + arch/tokenizer/detokenize
+patches against base `6ea86e8`); `./apply.sh` reproduces it. The Q4_K_M file
+(`oblik-q4_k_m.gguf`, ~665 MB) is on HF and generates coherent Bengali from
+llama-cli and llama-server on CPU, with logit/token parity verified against
+`model/oblik_model.py`. Ollama-registry support (`ollama run oblik`) still needs
+the arch merged into an Ollama build; the GGUF is already in the format it wants.
+
 ---
 
 ## Wave 5 — Eval maturity: turn the baseline into a benchmark
@@ -173,7 +182,7 @@ its own model card and eval.
 
 | # | Wave | Cost | Depends on |
 |---|------|------|------------|
-| 1 | Wave 4 — GGUF/Ollama export | ~$0 (time) | nothing |
+| 1 | ~~Wave 4 — GGUF/Ollama export~~ **(GGUF done)** | ~$0 (time) | nothing |
 | 2 | Wave 5 — eval suite expansion | ~$0 (time) | nothing |
 | 3 | Wave 2 — data cleaning + synthetic Bengali | ~$0 | nothing |
 | 4 | **Wave 1 — the 6B run** | **~$110** | 3 (so it benefits) |

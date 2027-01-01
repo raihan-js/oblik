@@ -22,5 +22,8 @@ honest state of a 0.6B-token run. Measured numbers:
 [model card](https://huggingface.co/raihan-js/oblik#evaluation).
 
 Runs on ZeroGPU (free): ~5 min/day of GPU time with a free HF account,
-~2 min/day anonymous. Next steps — more data, SFT, GGUF/Ollama — in
+~2 min/day anonymous. Prefer running it on your own machine? A quantized GGUF
+runs on a plain laptop CPU — see the
+[run-locally quickstart](https://huggingface.co/raihan-js/oblik#run-it-locally).
+Next steps — more data, SFT, Ollama — in
 [ROADMAP.md](https://github.com/raihan-js/oblik/blob/main/ROADMAP.md).

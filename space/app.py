@@ -54,7 +54,8 @@ if __name__ == "__main__":
             "off-topic drift. Full details: [Limitations](https://huggingface.co/raihan-js/oblik#limitations).\n\n"
             "[Model card](https://huggingface.co/raihan-js/oblik) · "
             "[GitHub](https://github.com/raihan-js/oblik) · "
-            "[Roadmap](https://github.com/raihan-js/oblik/blob/main/ROADMAP.md)"
+            "[Roadmap](https://github.com/raihan-js/oblik/blob/main/ROADMAP.md) · "
+            "[Run it locally (CPU, no GPU needed)](https://huggingface.co/raihan-js/oblik#run-it-locally)"
         )
         with gr.Row():
             with gr.Column():
