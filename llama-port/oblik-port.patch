@@ -12,10 +12,10 @@ index e037e715e..eb1c13d6a 100644
      "Olmo3ForCausalLM": "olmo",
 diff --git a/conversion/oblik.py b/conversion/oblik.py
 new file mode 100644
-index 000000000..9c4c0fba1
+index 000000000..3894ac4a3
 --- /dev/null
 +++ b/conversion/oblik.py
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,164 @@
 +from __future__ import annotations
 +
 +from typing import Iterable, TYPE_CHECKING
@@ -33,27 +33,14 @@ index 000000000..9c4c0fba1
 +class OblikModel(TextModel):
 +    """Oblik: a Bengali + English Mixture-of-Experts language model.
 +
-+    The reference implementation (FM repo, model/oblik_model.py) is a plain
-+    PyTorch module rather than a transformers class, so this converter is
-+    self-contained: it reads oblik's config.json directly and maps tensor
-+    names explicitly.
++    The reference implementation (https://huggingface.co/raihan-js/oblik) is a plain PyTorch module rather than a transformers class, so this converter is self-contained: it reads oblik's config.json directly and maps tensor names explicitly.
 +
 +    Architecture (16 layers, untied embeddings):
-+      - GQA attention: 16 query heads, 4 key/value heads, head_dim 128,
-+        no bias anywhere. RoPE rotates consecutive pairs (theta 10000).
-+        RMSNorm with eps 1e-6.
-+      - The first moe_start_layer (2) layers use a dense SwiGLU FFN
-+        (intermediate size dense_dim = 4096).
-+      - The remaining 14 layers are MoE: 8 routed experts (intermediate
-+        size expert_dim = 768) with softmax gating over all experts,
-+        top-2 selection and weights renormalized after selection, plus
-+        1 ungated shared expert added plainly to the routed output.
++      - GQA attention: 16 query heads, 4 key/value heads, head_dim 128, no bias anywhere. RoPE rotates consecutive pairs (theta 10000). RMSNorm with eps 1e-6.
++      - The first moe_start_layer (2) layers use a dense SwiGLU FFN (intermediate size dense_dim = 4096).
++      - The remaining 14 layers are MoE: 8 routed experts (intermediate size expert_dim = 768) with softmax gating over all experts, top-2 selection and weights renormalized after selection, plus 1 ungated shared expert added plainly to the routed output.
 +
-+    Tensor orientation: the GGUF writer reverses dimensions at write time,
-+    so tensors are yielded in their source (HF-style) orientation and
-+    stacked along dim 0; no transposes are needed. The router
-+    (moe.gate.weight, [n_expert, n_embd]) becomes ffn_gate_inp
-+    [n_embd, n_expert] purely through the writer's dim reversal.
++    Tensor orientation: the GGUF writer reverses dimensions at write time, so tensors are yielded in their source (HF-style) orientation and stacked along dim 0; no transposes are needed. The router (moe.gate.weight, [n_expert, n_embd]) becomes ffn_gate_inp [n_embd, n_expert] purely through the writer's dim reversal.
 +    """
 +
 +    model_arch = gguf.MODEL_ARCH.OBLIK
@@ -81,38 +68,30 @@ index 000000000..9c4c0fba1
 +        self.gguf_writer.add_expert_used_count(h["top_k"])                   # 2
 +        self.gguf_writer.add_leading_dense_block_count(h["moe_start_layer"]) # 2
 +        self.gguf_writer.add_expert_gating_func(gguf.ExpertGatingFuncType.SOFTMAX)
-+        # expert_weights_scale is intentionally not written: oblik renormalizes
-+        # the selected expert weights (build_moe_ffn norm_w = true) instead of
-+        # scaling them, which matches the C++ default of 0.0 (no scaling).
++        # expert_weights_scale is intentionally not written.
++        # oblik renormalizes the selected expert weights (build_moe_ffn norm_w = true); the C++ default of 0.0 means no scaling.
 +
 +        self.gguf_writer.add_file_type(self.ftype)
 +        logger.info(f"gguf: file type = {self.ftype}")
 +
 +    def get_vocab_base_pre(self, tokenizer) -> str:
-+        # oblik uses a default BertPreTokenizer (split on whitespace) whose
-+        # hash is not in the base table. It is equivalent to llama.cpp's
-+        # "whitespace" pre-type for this vocab: no merge pair in the 58731
-+        # merges has a punctuation character at its junction, so BPE can
-+        # never merge across a punctuation boundary and the two splitters
-+        # produce identical segments.
++        # oblik uses a default BertPreTokenizer (split on whitespace) whose hash is not in the base table.
++        # It is equivalent to llama.cpp's "whitespace" pre-type for this vocab.
++        # Verified: no merge pair in the 58731 merges has a punctuation character at its junction.
++        # So BPE can never merge across a punctuation boundary and both splitters produce identical segments.
 +        return "whitespace"
 +
 +    def set_vocab(self):
-+        # oblik ships a BertPreTokenizer-based BPE tokenizer.json; the base
-+        # helper pins tokenizer.ggml.model/pre = "whitespace", writes the
-+        # token list/types and the merges, and marks the four added tokens
-+        # (<pad>/<unk>/<bos>/<eos>, all special) as CONTROL.
++        # oblik ships a BertPreTokenizer-based BPE tokenizer.json.
++        # The base helper pins tokenizer.ggml.model/pre = "whitespace" and writes the token list/types and the merges.
++        # It marks the four added tokens (<pad>/<unk>/<bos>/<eos>, all special) as CONTROL.
 +        self._set_vocab_whitespace()
-+        # llama.cpp's whitespace tokenizer concatenates pieces with no
-+        # separator; HF decodes with a single-space join (skip_special_tokens
-+        # semantics). This flag makes detokenize match the reference; it also
-+        # selects literal (non-byte-escaped) piece rendering in the C++ side.
++        # llama.cpp's whitespace tokenizer concatenates pieces with no separator; HF decodes with a single-space join.
++        # This flag makes detokenize match the reference; it also selects literal (non-byte-escaped) piece rendering in the C++ side.
 +        self.gguf_writer.add_space_join(True)
-+        # BPE models default to cleaning up punctuation spaces at decode
-+        # time (" ," -> ","). oblik's tokenizer config does not enable
-+        # clean_up_tokenization_spaces and the reference decode keeps " ,"
-+        # as-is, so write the flag explicitly. Models without the key (e.g.
-+        # jina-v2-base-zh) keep the BPE default, as before.
++        # BPE models default to cleaning up punctuation spaces at decode time (" ," -> ",").
++        # oblik's tokenizer config does not enable clean_up_tokenization_spaces and the reference decode keeps " ," as-is, so write the flag explicitly.
++        # Models without the key (e.g. jina-v2-base-zh) keep the BPE default, as before.
 +        self.gguf_writer.add_clean_spaces(False)
 +
 +    def modify_tensors(self, data_torch: Tensor, name: str, bid: int | None) -> Iterable[tuple[str, Tensor]]:
@@ -159,8 +138,8 @@ index 000000000..9c4c0fba1
 +                raise ValueError(f"Unexpected dense FFN tensor {name!r}")
 +            return
 +
-+        # MoE router: [n_expert, n_embd] -> ffn_gate_inp [n_embd, n_expert]
-+        # (the writer's dim reversal performs the transpose)
++        # MoE router: [n_expert, n_embd] -> ffn_gate_inp [n_embd, n_expert].
++        # The writer's dim reversal performs the transpose.
 +        if name.endswith(".moe.gate.weight"):
 +            yield from super().modify_tensors(data_torch, self.format_tensor_name(gguf.MODEL_TENSOR.FFN_GATE_INP, bid), bid)
 +            return
@@ -348,7 +327,7 @@ index 2ad84fe1a..7de46eb0d 100644
          case LLM_ARCH_BAILINGMOE3:
              // VL files carry mrope sections; text-only files keep NORM rope
 diff --git a/src/llama-vocab.cpp b/src/llama-vocab.cpp
-index 0f06ec3cf..1e13263fe 100644
+index 0f06ec3cf..d4e2863c2 100644
 --- a/src/llama-vocab.cpp
 +++ b/src/llama-vocab.cpp
 @@ -2472,6 +2472,7 @@ struct llama_vocab::impl {
@@ -367,37 +346,31 @@ index 0f06ec3cf..1e13263fe 100644
      }
  
      const int token_idx = gguf_find_key(ctx, kv(LLM_KV_TOKENIZER_LIST).c_str());
-@@ -4451,7 +4453,11 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
+@@ -4451,7 +4453,9 @@ int32_t llama_vocab::impl::token_to_piece(llama_token token, char * buf, int32_t
                      return _try_copy(token_text.data(), token_text.size());
                  }
                  if (attr & LLAMA_TOKEN_ATTR_NORMAL) {
 -                    if (pre_type == LLAMA_VOCAB_PRE_TYPE_SOPRANO) {
-+                    // SOPRANO and HF-style space-join models (oblik) store the
-+                    // pieces as literal text, so they must not go through
-+                    // llama_decode_text; other BPE vocabularies (GPT-2,
-+                    // jina-v2-base-zh) store byte-escaped pieces and need it.
++                    // SOPRANO and space_join models store literal pieces and must skip llama_decode_text.
++                    // Byte-escaped BPE vocabularies (GPT-2, jina-v2-base-zh) store escaped pieces and need it.
 +                    if (pre_type == LLAMA_VOCAB_PRE_TYPE_SOPRANO || space_join) {
                          return _try_copy(token_text.data(), token_text.size());
                      }
                      if (escape_whitespaces) {
-@@ -4557,20 +4563,51 @@ int32_t llama_vocab::impl::detokenize(
+@@ -4557,20 +4561,46 @@ int32_t llama_vocab::impl::detokenize(
      bool remove_first_space = (type == LLAMA_VOCAB_TYPE_BPE || type == LLAMA_VOCAB_TYPE_SPM) &&
          metaspace_prepend_scheme == LLAMA_METASPACE_PREPEND_SCHEME_FIRST;
  
-+    // space_join: join rendered pieces with a single space (HF-style decode of a
-+    // whitespace tokenizer). The first rendered piece gets no leading space; pieces
-+    // that are suppressed (control/unknown tokens with special = false, or empty
-+    // pieces) do not consume a separator. The decision depends only on the token
-+    // sequence, so the sizing pass and the retry pass agree.
++    // space_join: join rendered pieces with single spaces, like the reference tokenizer.
++    // Suppressed pieces (non-special control/unknown tokens, empty pieces) do not consume a separator.
++    // The sizing pass and the retry pass agree because the decision depends only on the token sequence.
 +    bool rendered_any = false;
 +
      for (int32_t i = 0; i < n_tokens; ++i) {
          GGML_ASSERT(avail >= 0);
 +
-+        // token_to_piece returns 0 for CONTROL/UNKNOWN tokens (unless unparsing)
-+        // and negative only when a nonempty piece does not fit, so "will this
-+        // token render" is decidable before writing: the separator must go in
-+        // BEFORE the piece, never after token_to_piece has written it.
++        // token_to_piece returns 0 for CONTROL/UNKNOWN tokens (unless unparsing) and negative only when a nonempty piece does not fit.
++        // So write the separator BEFORE the piece; once the piece is written it is too late.
 +        const bool renders = unparse_special || !(token_get_attr(tokens[i]) & (LLAMA_TOKEN_ATTR_UNKNOWN | LLAMA_TOKEN_ATTR_CONTROL));
 +        const bool need_space = space_join && rendered_any && renders;
 +
@@ -419,9 +392,8 @@ index 0f06ec3cf..1e13263fe 100644
              remove_first_space = false;
          }
          if (n_chars < 0) {
-+            // the piece does not fit in the buffer; account for its size so the
-+            // retry with the correct size writes everything (the separator, if
-+            // any, was already accounted for above)
++            // the piece does not fit; account for its size so the retry writes everything.
++            // The separator was already accounted for above.
              avail = 0;
              total -= n_chars;
 +            rendered_any = true;
@@ -433,7 +405,7 @@ index 0f06ec3cf..1e13263fe 100644
          }
      }
  
-@@ -4906,6 +4943,10 @@ bool llama_vocab::get_remove_extra_whitespaces() const {
+@@ -4906,6 +4936,10 @@ bool llama_vocab::get_remove_extra_whitespaces() const {
      return pimpl->remove_extra_whitespaces;
  }
  
@@ -444,7 +416,7 @@ index 0f06ec3cf..1e13263fe 100644
  bool llama_vocab::get_escape_whitespaces() const {
      return pimpl->escape_whitespaces;
  }
-@@ -5093,6 +5134,10 @@ bool llama_vocab_get_add_bos(const struct llama_vocab * vocab) {
+@@ -5093,6 +5127,10 @@ bool llama_vocab_get_add_bos(const struct llama_vocab * vocab) {
      return vocab->get_add_bos();
  }
  
@@ -468,17 +440,16 @@ index 0c4f6efa3..1ffe1b3a9 100644
      bool get_treat_whitespace_as_suffix() const;
      enum llama_metaspace_prepend_scheme get_metaspace_prepend_scheme() const;
 diff --git a/src/models/models.h b/src/models/models.h
-index 60c906517..6bc13d396 100644
+index 60c906517..614c532fa 100644
 --- a/src/models/models.h
 +++ b/src/models/models.h
-@@ -3851,3 +3851,18 @@ struct llama_model_domyn_edge : public llama_model_base {
+@@ -3851,3 +3851,17 @@ struct llama_model_domyn_edge : public llama_model_base {
  
      std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
  };
 +
-+// Oblik: Bengali + English MoE LM (see FM repo model/oblik_model.py).
-+// GQA attention as qwen2moe; MoE FFN as kimi-linear (softmax gating, top-k 2,
-+// renormalized weights, plus one ungated shared expert added plainly).
++// Oblik: Bengali + English MoE LM (https://huggingface.co/raihan-js/oblik)
++// GQA attention as qwen2moe; MoE FFN as kimi-linear with one ungated shared expert added plainly.
 +struct llama_model_oblik : public llama_model_base {
 +    llama_model_oblik(const struct llama_model_params & params) : llama_model_base(params) {}
 +    void load_arch_hparams(llama_model_loader & ml) override;
@@ -492,18 +463,15 @@ index 60c906517..6bc13d396 100644
 +};
 diff --git a/src/models/oblik.cpp b/src/models/oblik.cpp
 new file mode 100644
-index 000000000..7f391a3a9
+index 000000000..1de47395b
 --- /dev/null
 +++ b/src/models/oblik.cpp
-@@ -0,0 +1,198 @@
+@@ -0,0 +1,193 @@
 +#include "models.h"
 +
 +// Oblik: Bengali + English MoE language model, ~1.08B total / ~417M active.
-+// Reference implementation: FM repo model/oblik_model.py.
-+// - 16 transformer layers; the first moe_start_layer (2) are dense FFN,
-+//   the remaining 14 are MoE: 8 routed experts (softmax gating over all
-+//   experts, top-2, weights renormalized after selection) plus 1 ungated
-+//   shared expert added plainly to the routed output.
++// Reference: https://huggingface.co/raihan-js/oblik
++// - 16 layers: the first moe_start_layer (2) are dense FFN; the rest are MoE with 8 routed experts (softmax over all experts, top-2, weights renormalized after selection) plus 1 ungated shared expert.
 +// - GQA attention: 16 query heads, 4 key/value heads, head_dim 128, no bias.
 +// - RoPE rotates consecutive pairs (theta 10000) -> LLAMA_ROPE_TYPE_NORM.
 +// - RMSNorm eps 1e-6; embeddings untied.
@@ -517,9 +485,8 @@ index 000000000..7f391a3a9
 +    ml.get_key(LLM_KV_LEADING_DENSE_BLOCK_COUNT,         hparams.n_layer_dense_lead, false);
 +    ml.get_key(LLM_KV_EXPERT_GATING_FUNC,                hparams.expert_gating_func);
 +
-+    // expert_weights_scale: oblik renormalizes the selected expert weights
-+    // instead of scaling them; the converter omits the key, so the 0.0f
-+    // default applies and build_moe_ffn performs no scaling.
++    // oblik renormalizes the selected expert weights, so the converter omits expert_weights_scale.
++    // build_moe_ffn therefore applies no scaling (0.0f default).
 +}
 +
 +void llama_model_oblik::load_arch_tensors(llama_model_loader &) {
@@ -641,8 +608,7 @@ index 000000000..7f391a3a9
 +                    NULL, LLM_FFN_SILU, LLM_FFN_PAR, il);
 +            cb(cur, "ffn_out", il);
 +        } else {
-+            // MoE layer: softmax over all experts, top-k selection,
-+            // weights renormalized after selection (norm_w = true)
++            // MoE layer: softmax over all experts, top-k selection, weights renormalized after selection (norm_w = true)
 +            ggml_tensor * moe_out = build_moe_ffn(cur,
 +                    model.layers[il].ffn_gate_inp,
 +                    model.layers[il].ffn_up_exps,
@@ -696,10 +662,10 @@ index 000000000..7f391a3a9
 +}
 \ No newline at end of file
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 02467d7f6..11f839512 100644
+index 02467d7f6..7cc2370f3 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -2413,7 +2413,19 @@ private:
+@@ -2413,7 +2413,17 @@ private:
  
      bool process_token(completion_token_output & result, server_slot & slot) {
          // remember which tokens were sampled - used for repetition penalties during sampling
@@ -707,11 +673,9 @@ index 02467d7f6..11f839512 100644
 +        std::string token_str = result.text_to_send;
 +
 +        // space_join: join rendered pieces with a single space (HF-style decode).
-+        // slot.generated.text holds only the generated tokens, so the separator
-+        // goes before every rendered piece after the first one; the stream then
-+        // matches the space-joined rendering of the generated suffix of the full
-+        // prompt + generation sequence. Suppressed tokens (empty token_str) never
-+        // consume a separator.
++        // slot.generated.text holds only the generated tokens, so the separator goes before every rendered piece after the first one.
++        // The stream then matches the space-joined rendering of the generated suffix of the full prompt + generation sequence.
++        // Suppressed tokens (empty token_str) never consume a separator.
 +        if (llama_vocab_get_space_join(vocab) && !token_str.empty() && !slot.generated.text.empty()) {
 +            token_str.insert(token_str.begin(), ' ');
 +            result.text_to_send = token_str;
@@ -720,16 +684,14 @@ index 02467d7f6..11f839512 100644
          slot.sampled = result.tok;
  
          slot.generated.append(token_str, result.tok);
-@@ -6980,7 +6992,24 @@ void server_routes::init_routes() {
+@@ -6980,7 +6990,22 @@ void server_routes::init_routes() {
          std::string content;
          if (body.count("tokens") != 0) {
              const llama_tokens tokens = body.at("tokens").get<llama_tokens>();
 -            content = tokens_to_str(ctx_server.vocab, tokens);
 +            if (llama_vocab_get_space_join(ctx_server.vocab)) {
-+                // space-join (HF-style decode): use the canonical detokenizer so
-+                // the output matches the batch detokenization used for generation;
-+                // a size probe with text=nullptr is safe because impl::detokenize
-+                // guards every write behind avail > 0
++                // space-join (HF-style decode): use the canonical detokenizer so the output matches the batch detokenization used for generation.
++                // A size probe with text=nullptr is safe because impl::detokenize guards every write behind avail > 0.
 +                const int32_t probe = llama_detokenize(
 +                        ctx_server.vocab, tokens.data(), (int32_t) tokens.size(),
 +                        nullptr, 0, false, true);
