@@ -16,12 +16,20 @@ Scoring:
 
 Usage:
     python eval/benchmarks/qa_bn.py --model release/oblik --device cuda
-    python eval/benchmarks/qa_bn.py --model release/oblik --judge-only   # re-judge saved outputs
+    python eval/benchmarks/qa_bn.py --model release/oblik --rejudge   # re-judge saved outputs
+
+Judge: the verdict is parsed from the judge's reply (CORRECT/WRONG keyword).
+A judge error or an unparseable reply yields verdict=None, which is EXCLUDED
+from judge_accuracy and counted under judge_errors — a dead judge can no
+longer silently pull the score toward 0. Each per-question record keeps the
+raw judge reason (judge_reason) for human spot-checks.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
+import fcntl
 import json
 import os
 import re
@@ -34,6 +42,24 @@ import harness  # noqa: E402
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "qa_bn_questions.jsonl")
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 _BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
+
+# The local judge is a single GPU resource shared by all three eval lanes. Left
+# to run concurrently the 35B judge queues on the server's two slots and times
+# out (uncontended it answers in ~2s). This lock serialises judge calls across
+# lanes so the GPU focuses on one request at a time.
+JUDGE_LOCK = os.path.join(RESULTS_DIR, ".judge.lock")
+
+
+@contextlib.contextmanager
+def judge_lock():
+    os.makedirs(os.path.dirname(JUDGE_LOCK), exist_ok=True)
+    fh = open(JUDGE_LOCK, "w")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(fh, fcntl.LOCK_UN)
+        fh.close()
 
 JUDGE_PROMPT = (
     "You are an evaluation judge. Given a question, a gold answer, and a model "
@@ -50,6 +76,23 @@ def normalize(s: str) -> str:
     return s.rstrip("।.!??.")
 
 
+_VERDICT_RE = re.compile(r"\b(INCORRECT|WRONG|RIGHT|CORRECT)\b", re.IGNORECASE)
+
+
+def parse_verdict(text: str):
+    """Return 1 (correct) / 0 (wrong) / None (no verdict found in the head of
+    the reply). The judge is instructed to answer CORRECT or WRONG, so those
+    (plus RIGHT / INCORRECT synonyms) are the only verdict tokens searched
+    for — YES/NO are deliberately excluded because the ordinary word "no"
+    appears in prose and would false-positive. Searching for the keyword
+    rather than requiring the reply to START with it tolerates phrasing like
+    'Verdict: CORRECT' while still flagging unparseable replies as None."""
+    m = _VERDICT_RE.search(text[:80])
+    if not m:
+        return None
+    return 0 if m.group(1).upper() in ("WRONG", "INCORRECT") else 1
+
+
 def ask_judge(judge_model: str, question: str, gold: str, hyp: str) -> dict:
     import urllib.request
     req = urllib.request.Request(
@@ -60,11 +103,11 @@ def ask_judge(judge_model: str, question: str, gold: str, hyp: str) -> dict:
                          "options": {"temperature": 0.0}}).encode(),
         headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             text = json.load(r).get("response", "")
     except Exception as e:  # noqa: BLE001
         return {"verdict": None, "reason": f"judge error: {e}"}
-    verdict = 1 if text.strip().upper().startswith("CORRECT") else 0
+    verdict = parse_verdict(text)
     return {"verdict": verdict, "reason": text.strip()[:300]}
 
 
@@ -78,9 +121,14 @@ def main() -> None:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True)
     ap.add_argument("--device", default="cpu", choices=["cpu", "cuda"])
-    ap.add_argument("--judge-model", default="qwen4-35b-a3b-abliterated",
-                    help="local ollama model used as judge")
+    ap.add_argument("--judge-model", default="qwen4-35b-a3b-abliterated-en:latest",
+                    help="local ollama model used as judge (must be an installed "
+                         "tag; `ollama list` to check)")
     ap.add_argument("--no-judge", action="store_true", help="EM/contains only")
+    ap.add_argument("--rejudge", action="store_true",
+                    help="reuse saved model outputs (from the --out checkpoint) "
+                         "and only re-run the judge; use after fixing the judge "
+                         "model/rubric so generations are not paid for twice")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--data", default=DATA)
     ap.add_argument("--max-new-tokens", type=int, default=64)
@@ -100,45 +148,59 @@ def main() -> None:
     out = args.out or default_out(args.model)
     ckpt = harness.ckpt_path_for(out)  # per-question resume (key "<max_new>:<i>")
     scorer = harness.make_scorer(args.model, device=args.device)
-    per_q, em_hits, contains_hits, judge_hits = [], 0, 0, 0
+    n = len(questions)
+    per_q, em_hits, contains_hits = [], 0, 0
     for i, q in enumerate(questions):
         key = f"{args.max_new_tokens}:{i}"
-        if ckpt and key in ckpt.done:
-            rec = ckpt.done[key]["rec"]
+        saved = ckpt.done[key]["rec"] if (ckpt and key in ckpt.done) else None
+        if saved is not None and not args.rejudge:
+            # crash-resume: reuse the stored record (judge included)
+            rec = saved
             per_q.append(rec)
             em_hits += rec["em"]
             contains_hits += rec["contains"]
-            judge_hits += rec["judge"] or 0
-            print(f"[{i + 1}/{len(questions)}] (resumed) em={rec['em']} "
-                  f"contains={rec['contains']} judge={rec['judge']}", flush=True)
+            print(f"[{i + 1}/{n}] (resumed) em={rec['em']} "
+                  f"contains={rec['contains']} judge={rec.get('judge')}", flush=True)
             continue
-        prompt = f"প্রশ্ন: {q['question']}\nউত্তর:"
-        hyp = scorer.generate(prompt, max_new_tokens=args.max_new_tokens).strip()
-        gold_n, hyp_n = normalize(q["answer"]), normalize(hyp)
-        em = int(gold_n == hyp_n)
-        contains = int(bool(gold_n) and gold_n in hyp_n)
-        judged = None
+        if saved is not None and args.rejudge and saved.get("hyp") is not None:
+            # re-judge: reuse the (deterministic) saved generation, refresh verdict
+            hyp, em, contains = saved["hyp"], saved["em"], saved["contains"]
+        else:
+            prompt = f"প্রশ্ন: {q['question']}\nউত্তর:"
+            hyp = scorer.generate(prompt, max_new_tokens=args.max_new_tokens).strip()
+            gold_n, hyp_n = normalize(q["answer"]), normalize(hyp)
+            em = int(gold_n == hyp_n)
+            contains = int(bool(gold_n) and gold_n in hyp_n)
+        judged, judge_reason = None, None
         if not args.no_judge:
-            j = ask_judge(args.judge_model, q["question"], q["answer"], hyp)
-            judged = j["verdict"]
+            with judge_lock():  # serialise across lanes; uncontended ~2s/call
+                j = ask_judge(args.judge_model, q["question"], q["answer"], hyp)
+            judged, judge_reason = j["verdict"], j.get("reason")
         rec = {"index": i, "question": q["question"], "gold": q["answer"],
                "category": q.get("category"), "hyp": hyp[:300],
-               "em": em, "contains": contains, "judge": judged}
+               "em": em, "contains": contains, "judge": judged,
+               "judge_reason": judge_reason}
         per_q.append(rec)
         if ckpt:
             ckpt.append(key, rec=rec)
-        judge_hits += judged or 0
         em_hits += em
         contains_hits += contains
-        print(f"[{i + 1}/{len(questions)}] em={em} contains={contains} judge={judged}",
+        print(f"[{i + 1}/{n}] em={em} contains={contains} judge={judged}",
               flush=True)
 
-    n = len(questions)
+    # Judge aggregate is over the questions the judge actually scored: a None
+    # verdict (judge error / unparseable) is excluded from the denominator and
+    # counted under judge_errors, so a dead judge cannot drag the score to 0.
+    scored = [r["judge"] for r in per_q if r.get("judge") is not None]
+    judge_hits, judge_scored = sum(scored), len(scored)
+    judge_errors = (n - judge_scored) if not args.no_judge else 0
     res = {
         "model": args.model, "task": "qa", "n": n,
         "em": em_hits / max(n, 1),
         "contains": contains_hits / max(n, 1),
-        "judge_accuracy": (judge_hits / max(n, 1)) if not args.no_judge else None,
+        "judge_accuracy": (judge_hits / judge_scored) if judge_scored else None,
+        "judge_scored": judge_scored,
+        "judge_errors": judge_errors,
         "judge_model": None if args.no_judge else args.judge_model,
         "device": args.device, "limit": args.limit,
         "run_ts": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),

@@ -1,0 +1,34 @@
+[
+  {
+    "file": "sentiment_bn.jsonl",
+    "n": 400,
+    "source": "nahid-hub/BLUGE-bengali-sentiment-classification",
+    "split": "test",
+    "seed": 42,
+    "fetched": "2027-01-02"
+  },
+  {
+    "file": "nli_bn.jsonl",
+    "n": 400,
+    "source": "nahid-hub/BLUGE-bengali-nli",
+    "split": "test",
+    "seed": 42,
+    "fetched": "2027-01-02"
+  },
+  {
+    "file": "ner_bn.jsonl",
+    "n": 250,
+    "source": "nahid-hub/BLUGE-bengali-ner",
+    "split": "test",
+    "seed": 42,
+    "fetched": "2027-01-02"
+  },
+  {
+    "file": "summarization_bn.jsonl",
+    "n": 200,
+    "source": "csebuetnlp/xlsum (bengali v2.0)",
+    "split": "test",
+    "seed": 42,
+    "fetched": "2027-01-02"
+  }
+]

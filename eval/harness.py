@@ -153,13 +153,22 @@ class OblikScorer:
     def count_tokens(self, continuations: list) -> list:
         return [len(self.tok.encode(c, add_special_tokens=False).ids) for c in continuations]
 
-    def generate(self, prompt: str, max_new_tokens: int, temperature: float = 0.001) -> str:
-        """Greedy-ish decode (very low temperature saturates the softmax)."""
+    def generate(self, prompt: str, max_new_tokens: int, temperature: float = 0.001,
+                 repetition_penalty: float = 1.15) -> str:
+        """Greedy-ish decode (very low temperature saturates the softmax).
+
+        The prompt is stripped from the output (matches HFScorer.generate —
+        both return ONLY the generated continuation). repetition_penalty=1.15
+        mirrors the model's declared sampling default (GGUF
+        general.sampling.penalty_repeat) so evaluation matches the shipped
+        artifact; baselines get the same penalty via HFScorer.generate."""
         import torch
         ids = self.tok.encode(prompt, add_special_tokens=False).ids
         idx = torch.tensor([ids], dtype=torch.long, device=self.device)
-        out = self.model.generate(idx, max_new_tokens=max_new_tokens, temperature=temperature)
-        return self.tok.decode(out[0].tolist())
+        out = self.model.generate(idx, max_new_tokens=max_new_tokens,
+                                  temperature=temperature,
+                                  repetition_penalty=repetition_penalty)
+        return self.tok.decode(out[0][len(ids):].tolist())
 
 
 class HFScorer:
@@ -211,7 +220,8 @@ class HFScorer:
     def count_tokens(self, continuations: list) -> list:
         return [len(self.tok.encode(c, add_special_tokens=False)) for c in continuations]
 
-    def generate(self, prompt: str, max_new_tokens: int, temperature: float = 0.001) -> str:
+    def generate(self, prompt: str, max_new_tokens: int, temperature: float = 0.001,
+                 repetition_penalty: float = 1.15) -> str:
         import torch
         ids = torch.tensor([self.tok.encode(prompt, add_special_tokens=False)],
                            dtype=torch.long, device=self.device)
@@ -219,6 +229,7 @@ class HFScorer:
             out = self.model.generate(ids, max_new_tokens=max_new_tokens,
                                       do_sample=temperature > 0.01,
                                       temperature=max(temperature, 1e-4),
+                                      repetition_penalty=repetition_penalty,
                                       pad_token_id=(getattr(self.tok, "pad_id", None)
                                                     or self.tok.pad_token_id
                                                     or self.tok.eos_token_id))
@@ -532,6 +543,257 @@ def run_flores(scorer, records: list, k: int = 3, seed: int = 42,
 
 
 # --------------------------------------------------------------------------
+# 4. Wave-5 Bengali tasks: sentiment, NLI, NER, summarization
+#    (data pinned under eval/benchmarks/data/, see prep_wave5_data.py).
+#    All share the belebele/flores protocol shape: few-shot examples sampled
+#    ONCE with a fixed seed (recorded in the result), a question that lands in
+#    its own example set is deterministically replaced, and the prompt
+#    template is identical for Oblik and both baselines.
+# --------------------------------------------------------------------------
+
+def load_jsonl(path: str) -> list:
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+def _sample_examples(n_all: int, k: int, seed: int) -> list:
+    return random.Random(seed).sample(range(n_all), min(k, n_all))
+
+
+def _replace_self(example_idx: list, qi: int, n_all: int) -> list:
+    ex = list(example_idx)
+    if qi in ex:
+        repl = next(i for i in range(n_all) if i != qi and i not in ex)
+        ex[ex.index(qi)] = repl
+    return ex
+
+
+# --- sentiment (BLUGE-TSC: 0=neutral 1=positive 2=negative) ---------------
+
+_SENT_LABELS = ["নিরপেক্ষ", "ইতিবাচক", "নেতিবাচক"]  # indexed by label id
+
+
+def sentiment_prompt(text: str) -> str:
+    """The ONE prompt template, used for Oblik and both baselines alike."""
+    return f"বাক্য: {text}\n\nভাব:"
+
+
+def sentiment_example(rec: dict) -> str:
+    return sentiment_prompt(rec["text"]) + " " + rec["label_word"]
+
+
+def run_sentiment(scorer, records: list, k: int = 5, seed: int = 42,
+                  limit: int | None = None, ckpt: Checkpoint | None = None) -> dict:
+    """k-shot 3-way sentiment by answer-token scoring -> accuracy. ckpt:
+    per-question resume (key "<task>:<k>:<seed>:<index>")."""
+    n_all = len(records)
+    example_idx = _sample_examples(n_all, k, seed)
+    eval_records = records[:limit] if limit else records
+    choices = [f" {w}" for w in _SENT_LABELS]
+    per_q = []
+    for qi, rec in enumerate(eval_records):
+        key = f"sent:{k}:{seed}:{qi}"
+        if ckpt and key in ckpt.done:
+            per_q.append(ckpt.done[key]["rec"])
+            continue
+        fewshot = "\n\n".join(sentiment_example(records[i])
+                              for i in _replace_self(example_idx, qi, n_all))
+        prompt = fewshot + "\n\n" + sentiment_prompt(rec["text"])
+        scores = scorer.score(prompt, choices)
+        gold = int(rec["label"])
+        pred = max(range(len(choices)), key=lambda j: scores[j])
+        entry = {"index": qi, "gold": gold, "pred": pred,
+                 "correct": int(pred == gold),
+                 "scores": [round(s, 4) for s in scores]}
+        per_q.append(entry)
+        if ckpt:
+            ckpt.append(key, rec=entry)
+    n = len(eval_records)
+    correct = sum(r["correct"] for r in per_q)
+    return {"n": n, "accuracy": correct / max(n, 1), "per_question": per_q}
+
+
+# --- NLI (BLUGE: 0=entailment 1=neutral 2=contradiction) ------------------
+
+_NLI_LABELS = ["অনুমান", "নিরপেক্ষ", "বৈপরীত্য"]  # indexed by label id
+
+
+def nli_prompt(premise: str, hypothesis: str) -> str:
+    return f"বাক্য ১: {premise}\nবাক্য ২: {hypothesis}\n\nসম্পর্ক:"
+
+
+def nli_example(rec: dict) -> str:
+    return nli_prompt(rec["premise"], rec["hypothesis"]) + " " + rec["label_word"]
+
+
+def run_nli(scorer, records: list, k: int = 5, seed: int = 42,
+            limit: int | None = None, ckpt: Checkpoint | None = None) -> dict:
+    """k-shot 3-way NLI by answer-token scoring -> accuracy. ckpt: per-item
+    resume (key "<task>:<k>:<seed>:<index>")."""
+    n_all = len(records)
+    example_idx = _sample_examples(n_all, k, seed)
+    eval_records = records[:limit] if limit else records
+    choices = [f" {w}" for w in _NLI_LABELS]
+    per_q = []
+    for qi, rec in enumerate(eval_records):
+        key = f"nli:{k}:{seed}:{qi}"
+        if ckpt and key in ckpt.done:
+            per_q.append(ckpt.done[key]["rec"])
+            continue
+        fewshot = "\n\n".join(nli_example(records[i])
+                              for i in _replace_self(example_idx, qi, n_all))
+        prompt = fewshot + "\n\n" + nli_prompt(rec["premise"], rec["hypothesis"])
+        scores = scorer.score(prompt, choices)
+        gold = int(rec["label"])
+        pred = max(range(len(choices)), key=lambda j: scores[j])
+        entry = {"index": qi, "gold": gold, "pred": pred,
+                 "correct": int(pred == gold),
+                 "scores": [round(s, 4) for s in scores]}
+        per_q.append(entry)
+        if ckpt:
+            ckpt.append(key, rec=entry)
+    n = len(eval_records)
+    correct = sum(r["correct"] for r in per_q)
+    return {"n": n, "accuracy": correct / max(n, 1), "per_question": per_q}
+
+
+# --- NER (BLUGE IOB; generation -> entity micro-F1) -----------------------
+
+import re as _re  # noqa: E402  (used by the NER/ROUGE helpers below)
+
+_NER_PUNCT = _re.compile(r"[()।,.;:!?\-–—\"'‘’“”\[\]{}|…·×/]+")
+
+
+def ner_normalize(s: str) -> str:
+    """Strip punctuation, collapse whitespace: makes surface-span matching
+    robust to parenthesisation / spacing differences in generated text."""
+    return _re.sub(r"\s+", " ", _NER_PUNCT.sub(" ", s)).strip()
+
+
+def ner_prompt(sentence: str) -> str:
+    return f"বাক্য: {sentence}\n\nসত্তা:"
+
+
+def ner_example(rec: dict) -> str:
+    return ner_prompt(rec["sentence"]) + " " + ", ".join(rec["entities"])
+
+
+def _parse_entities(text: str) -> list:
+    out = []
+    for part in _re.split(r"[\n,]+", text):
+        n = ner_normalize(part)
+        if n:
+            out.append(n)
+    return out
+
+
+def run_ner(scorer, records: list, k: int = 3, seed: int = 42,
+            limit: int | None = None, max_new_tokens: int = 64,
+            ckpt: Checkpoint | None = None) -> dict:
+    """k-shot few-shot NER by generation; entity-level micro precision /
+    recall / F1 over predicted-vs-gold surface spans (normalised set
+    comparison). ckpt: per-item resume (key "<task>:<k>:<seed>:<i>:<mnt>")."""
+    n_all = len(records)
+    example_idx = _sample_examples(n_all, k, seed)
+    eval_records = records[:limit] if limit else records
+    per_q, tp, fp, fn = [], 0, 0, 0
+    for qi, rec in enumerate(eval_records):
+        key = f"ner:{k}:{seed}:{qi}:{max_new_tokens}"
+        if ckpt and key in ckpt.done:
+            d = ckpt.done[key]
+            per_q.append(d["rec"])
+            tp += d["tp"]; fp += d["fp"]; fn += d["fn"]
+            continue
+        fewshot = "\n\n".join(ner_example(records[i])
+                              for i in _replace_self(example_idx, qi, n_all))
+        prompt = fewshot + "\n\n" + ner_prompt(rec["sentence"])
+        hyp = scorer.generate(prompt, max_new_tokens=max_new_tokens).strip()
+        gold = {ner_normalize(e) for e in rec["entities"] if ner_normalize(e)}
+        pred = set(_parse_entities(hyp))
+        t, f_, n_ = len(gold & pred), len(pred - gold), len(gold - pred)
+        tp += t; fp += f_; fn += n_
+        entry = {"index": qi, "gold": sorted(gold), "pred": sorted(pred),
+                 "hyp": hyp[:200], "tp": t, "fp": f_, "fn": n_}
+        per_q.append(entry)
+        if ckpt:
+            ckpt.append(key, rec=entry, tp=t, fp=f_, fn=n_)
+    prec = tp / max(tp + fp, 1)
+    rec_ = tp / max(tp + fn, 1)
+    f1 = 2 * prec * rec_ / (prec + rec_) if (prec + rec_) else 0.0
+    return {"n": len(eval_records), "entity_precision": prec,
+            "entity_recall": rec_, "entity_f1": f1, "per_question": per_q}
+
+
+# --- summarization (XLSum-bn; generation -> ROUGE-L F1) -------------------
+
+def _rouge_l(ref: str, hyp: str, beta: float = 1.2) -> float:
+    """ROUGE-L F-measure (word-level LCS, standard beta=1.2). Whitespace
+    tokenisation after NFKC normalisation; identical treatment for every
+    model's output."""
+    import unicodedata
+    rw = unicodedata.normalize("NFKC", ref).split()
+    hw = unicodedata.normalize("NFKC", hyp).split()
+    if not rw or not hw:
+        return 0.0
+    prev = [0] * (len(hw) + 1)
+    for i in range(1, len(rw) + 1):
+        cur = [0] * (len(hw) + 1)
+        ri = rw[i - 1]
+        for j in range(1, len(hw) + 1):
+            cur[j] = prev[j - 1] + 1 if ri == hw[j - 1] else max(prev[j], cur[j - 1])
+        prev = cur
+    lcs = prev[len(hw)]
+    p = lcs / len(hw)
+    r = lcs / len(rw)
+    if p + r == 0:
+        return 0.0
+    return (1 + beta * beta) * p * r / (beta * beta * p + r)
+
+
+def summarization_prompt(article: str) -> str:
+    return f"প্রবন্ধ: {article}\n\nসারসংক্ষেপ:"
+
+
+def summarization_example(rec: dict) -> str:
+    return summarization_prompt(rec["article"]) + " " + rec["summary"]
+
+
+def run_summarization(scorer, records: list, k: int = 3, seed: int = 42,
+                      limit: int | None = None, max_new_tokens: int = 128,
+                      max_article_chars: int = 1500,
+                      ckpt: Checkpoint | None = None) -> dict:
+    """k-shot few-shot abstractive summarisation by generation; ROUGE-L F1
+    against the reference. Articles are truncated to max_article_chars (same
+    cap for every model). ckpt: per-item resume (key "<task>:<k>:<seed>:<i>:"
+    "<mnt>:<cap>")."""
+    n_all = len(records)
+    example_idx = _sample_examples(n_all, k, seed)
+    eval_records = records[:limit] if limit else records
+    per_q, rouge_sum = [], 0.0
+    for qi, rec in enumerate(eval_records):
+        key = f"sum:{k}:{seed}:{qi}:{max_new_tokens}:{max_article_chars}"
+        if ckpt and key in ckpt.done:
+            d = ckpt.done[key]
+            per_q.append(d["rec"])
+            rouge_sum += d["cw"]
+            continue
+        fewshot = "\n\n".join(
+            summarization_example({**records[i],
+                                   "article": records[i]["article"][:max_article_chars]})
+            for i in _replace_self(example_idx, qi, n_all))
+        prompt = fewshot + "\n\n" + summarization_prompt(rec["article"][:max_article_chars])
+        hyp = scorer.generate(prompt, max_new_tokens=max_new_tokens).strip()
+        c = _rouge_l(rec["summary"], hyp)
+        rouge_sum += c
+        entry = {"index": qi, "rouge_l": round(c, 4), "hyp": hyp[:300]}
+        per_q.append(entry)
+        if ckpt:
+            ckpt.append(key, rec=entry, cw=c)
+    n = len(eval_records)
+    return {"n": n, "rouge_l": rouge_sum / max(n, 1), "per_question": per_q}
+
+
+# --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 
@@ -541,7 +803,9 @@ def main():
     ap.add_argument("--model", required=True,
                     help="release dir / .pt ckpt / local model dir / HF hub id (baselines)")
     ap.add_argument("--tokenizer", default="tokenizer/oblik-tokenizer")
-    ap.add_argument("--task", choices=["val-loss", "belebele", "flores", "qa"],
+    ap.add_argument("--task",
+                    choices=["val-loss", "belebele", "flores", "qa",
+                             "sentiment", "nli", "ner", "summarization"],
                     default="val-loss")
     ap.add_argument("--lang", default="bn")
     ap.add_argument("--data", default=None)
@@ -550,6 +814,11 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=None,
                     help="val-loss: evaluate only the first N tokens (CPU-budget "
                          "subsample; pass the SAME N for every model compared)")
+    ap.add_argument("--max-new-tokens", type=int, default=None,
+                    help="generation tasks (ner/summarization): max tokens to "
+                         "generate (task default if omitted)")
+    ap.add_argument("--max-article-chars", type=int, default=1500,
+                    help="summarization: truncate articles to this many chars")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=None, help="first N records (smoke tests)")
     ap.add_argument("--out", default=None, help="write results JSON here")
@@ -607,6 +876,47 @@ def main():
                          ckpt=ckpt_path_for(args.out))
         res.update({"model": args.model, "task": "flores", "k": k, "seed": args.seed,
                     "limit": args.limit})
+        _emit(res, args.out)
+        return
+
+    # Wave-5 Bengali tasks: sentiment / NLI / NER / summarization
+    _wave5 = {
+        "sentiment": ("sentiment_bn.jsonl", 5),
+        "nli": ("nli_bn.jsonl", 5),
+        "ner": ("ner_bn.jsonl", 3),
+        "summarization": ("summarization_bn.jsonl", 3),
+    }
+    if args.task in _wave5:
+        fname, default_k = _wave5[args.task]
+        path = args.data or os.path.join(_repo_root(), "eval", "benchmarks", "data", fname)
+        if not os.path.exists(path):
+            sys.exit(f"ERROR: data not found at {path} — run "
+                     "eval/benchmarks/prep_wave5_data.py first.")
+        k = args.k if args.k is not None else default_k
+        records = load_jsonl(path)
+        scorer = make_scorer(args.model, device=args.device)
+        ckpt = ckpt_path_for(args.out)
+        if args.task == "sentiment":
+            res = run_sentiment(scorer, records, k=k, seed=args.seed,
+                                limit=args.limit, ckpt=ckpt)
+        elif args.task == "nli":
+            res = run_nli(scorer, records, k=k, seed=args.seed,
+                          limit=args.limit, ckpt=ckpt)
+        elif args.task == "ner":
+            mnt = args.max_new_tokens if args.max_new_tokens is not None else 64
+            res = run_ner(scorer, records, k=k, seed=args.seed, limit=args.limit,
+                          max_new_tokens=mnt, ckpt=ckpt)
+        else:  # summarization
+            mnt = args.max_new_tokens if args.max_new_tokens is not None else 128
+            res = run_summarization(scorer, records, k=k, seed=args.seed,
+                                    limit=args.limit, max_new_tokens=mnt,
+                                    max_article_chars=args.max_article_chars,
+                                    ckpt=ckpt)
+        res.update({"model": args.model, "task": args.task, "k": k, "seed": args.seed,
+                    "dataset": os.path.relpath(path, _repo_root()),
+                    "limit": args.limit,
+                    "run_ts": __import__("datetime").datetime.now().astimezone()
+                    .isoformat(timespec="seconds")})
         _emit(res, args.out)
         return
 

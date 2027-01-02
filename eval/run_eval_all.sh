@@ -7,6 +7,13 @@
 # tokens of each held-out file (same N for every model; recorded in each
 # results JSON).
 #
+# Wave 5 adds four Bengali tasks (sentiment k=5, NLI k=5, NER k=3, summarisation
+# k=3) on pinned subsets under eval/benchmarks/data/. The qa step uses
+# --rejudge: it reuses the checkpointed (deterministic) generations and only
+# re-runs the LLM judge with the FIXED judge (correct ollama tag + robust
+# CORRECT/WRONG parsing + judge errors excluded from the denominator). On a
+# fresh clone with no checkpoint, --rejudge simply generates then judges.
+#
 # RESUME (added after the 2026-12-25 reboot cost a 3h lane restart):
 #   - every finished step is skipped when its --out file exists AND parses;
 #   - every step checkpoints per question/chunk to eval/results/ckpt/*.jsonl,
@@ -48,10 +55,22 @@ lane() {  # lane <log-slug> <model> <out-slug> — full task list; rc = #failed 
     --out "$OUT/$DATE-$slug-valloss.json" || fails=$((fails + 1))
   run "lane-$m.log" $PY eval/benchmarks/belebele_bn.py --model "$model" \
     --device cpu --out "$OUT/$DATE-$slug-belebele.json" || fails=$((fails + 1))
+  # qa uses --rejudge: reuse the checkpointed generations, re-run only the
+  # (fixed) LLM judge. Safe on a fresh clone too — with no checkpoint it just
+  # generates then judges.
   run "lane-$m.log" $PY eval/benchmarks/qa_bn.py --model "$model" \
-    --device cpu --out "$OUT/$DATE-$slug-qa.json" || fails=$((fails + 1))
+    --device cpu --rejudge --out "$OUT/$DATE-$slug-qa.json" || fails=$((fails + 1))
   run "lane-$m.log" $PY eval/benchmarks/flores_bn.py --model "$model" \
     --device cpu --out "$OUT/$DATE-$slug-flores.json" || fails=$((fails + 1))
+  # Wave 5 Bengali tasks (pinned subsets under eval/benchmarks/data/)
+  run "lane-$m.log" $PY eval/benchmarks/sentiment_bn.py --model "$model" \
+    --device cpu --out "$OUT/$DATE-$slug-sentiment.json" || fails=$((fails + 1))
+  run "lane-$m.log" $PY eval/benchmarks/nli_bn.py --model "$model" \
+    --device cpu --out "$OUT/$DATE-$slug-nli.json" || fails=$((fails + 1))
+  run "lane-$m.log" $PY eval/benchmarks/ner_bn.py --model "$model" \
+    --device cpu --out "$OUT/$DATE-$slug-ner.json" || fails=$((fails + 1))
+  run "lane-$m.log" $PY eval/benchmarks/summarization_bn.py --model "$model" \
+    --device cpu --out "$OUT/$DATE-$slug-summarization.json" || fails=$((fails + 1))
   return $fails
 }
 

@@ -24,3 +24,5 @@ tokenizer/oblik-tokenizer/
 .venv/
 release/
 eval/results/ckpt/
+eval/benchmarks/.cache/
+eval/benchmarks/results/

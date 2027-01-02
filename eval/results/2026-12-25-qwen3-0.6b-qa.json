@@ -3,2382 +3,2621 @@
   "task": "qa",
   "n": 237,
   "em": 0.0,
-  "contains": 0.10126582278481013,
-  "judge_accuracy": 0.04219409282700422,
-  "judge_model": "qwen4-35b-a3b-abliterated",
+  "contains": 0.08860759493670886,
+  "judge_accuracy": 0.05084745762711865,
+  "judge_scored": 236,
+  "judge_errors": 1,
+  "judge_model": "qwen4-35b-a3b-abliterated-en:latest",
   "device": "cpu",
   "limit": null,
-  "run_ts": "2026-12-27T08:08:40+06:00",
+  "run_ts": "2027-01-02T06:50:48+06:00",
   "per_question": [
     {
       "index": 0,
       "question": "বাংলাদেশের রাজধানী কোনটি?",
       "gold": "ঢাকা",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের রাজধানী কোনটি?\nউত্তর: বাংলাদেশের রাজধানী কোনটি?\nউত",
+      "hyp": "আমার উত্তরঃ সিলেক্ট প্রস্তাবা এবং মহারাষ্ট্র ও হিসাবে অনুমান",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is Dhaka, but the model's response is incoherent and never mentions Dhaka (it references Maharashtra and unrelated phrasing), so it fails to match."
     },
     {
       "index": 1,
       "question": "বাংলাদেশের জাতীয় ফুল কোনটি?",
       "gold": "শাপলা",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় ফুল কোনটি?\nউত্তর: বাংলাদেশের জাতীয় ফুল",
+      "hyp": "সমাধিপদ মহাশক হই।\n\nআবার একটি উত্তর যা আপনাই চালিত করেছেন তখন আপন",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer (\"সমাধিপদ মহাশক হই\") is nonsensical and does not state শাপলা (water lily), the gold answer."
     },
     {
       "index": 2,
       "question": "বাংলাদেশের জাতীয় পাখি কোনটি?",
       "gold": "দোয়েল",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় পাখি কোনটি?\nউত্তর: বাংলাদেশের জাতীয় পাখি",
+      "hyp": "সমস্যা উত্তর একটি মজবুত ও ধরণিক আছে।\n\nআপনি অনুবাহ করে প্রশ্ন চ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never names the national bird (দোয়েল/magpie robin), so it does not match the gold answer."
     },
     {
       "index": 3,
       "question": "বাংলাদেশের জাতীয় মাছ কোনটি?",
       "gold": "ইলিশ",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় মাছ কোনটি?\nউত্তর: বাংলাদেশের জাতীয় মাছ ক",
+      "hyp": "সমাধিপদক্ষ্য।\n\nবা এই উত্তরটি আপনি অস্থিত হওয়া চাই ও প্রথম উত্ত",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies the national fish as Hilsa (ইলিশ), so it does not match the gold answer."
     },
     {
       "index": 4,
       "question": "বাংলাদেশের জাতীয় ফল কোনটি?",
       "gold": "কাঁঠাল",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় ফল কোনটি?\nউত্তর: বাংলাদেশের জাতীয় ফল কো",
+      "hyp": "সমাধিয়া\n\nবাংলাদেশের প্রথম মহাশক হওয়া একটি অস্থিভাষ। আজ্ঞা ও �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"কাঁঠাল\" (jackfruit), but the model answer gives \"সমাধিয়া\" plus garbled text, never identifying jackfruit."
     },
     {
       "index": 5,
       "question": "বাংলাদেশের জাতীয় পশু কোনটি?",
       "gold": "বাঘ",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় পশু কোনটি?\nউত্তর: বাংলাদেশের জাতীয় পশু",
+      "hyp": "সমস্যা উত্তর একটি মজবুত ও সহজ আছে।\n\nআপনি অন্যদিন এই প্রশ্নে উত্�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never states the national animal (tiger/বাঘ), so it does not match the gold answer."
     },
     {
       "index": 6,
       "question": "বাংলাদেশের স্বাধীনতা যুদ্ধ কোন সালে সংঘটিত হয়?",
       "gold": "১৯৭১",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের স্বাধীনতা যুদ্ধ সালে সংঘটিত হয় কোন সালে সংঘ",
+      "hyp": "একটি প্রস্তাবা করুন।\n\nআমি আজ্ঞা জানাই, মহাভারত অব গৌরব শাখার উ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"একটি প্রস্তাবা করুন\" / a proposal) does not state the year 1971, so it fails to match the gold answer."
     },
     {
       "index": 7,
       "question": "বাংলাদেশের সংবিধান কত সালে কার্যকর হয়?",
       "gold": "১৯৭২",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের সংবিধান কার্যকর হয় সালে সালাহার সালে সালাহার সালে",
+      "hyp": "এটি পুনজী মহাশম আদিত্য জে।\n\nআপনি উত্তর অথবা উত্তর করেছেন? আপনি",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is nonsensical and never states the year 1972, so it does not match the gold answer."
     },
     {
       "index": 8,
       "question": "বাংলাদেশের প্রথম রাষ্ট্রপতি কে ছিলেন?",
       "gold": "শেখ মুজিবুর রহমান",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের প্রথম রাষ্ট্রপতি কে ছিলেন?\n\nউত্তর: বাংলাদেশের প্রথম রা�",
+      "hyp": "সংক্ষিপ্য উত্তর\n\nসংক্ষিপ্য উত্তর:\n\nবাংলাদেশের প্রথম রাষ্ট্রপতি হ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is truncated/incomplete (\"বাংলাদেশের প্রথম রাষ্ট্রপতি হ\") and never actually names Sheikh Mujibur Rahman, so it conveys no correct answer."
     },
     {
       "index": 9,
       "question": "বাংলাদেশের জাতীয় সংসদের নাম কী?",
       "gold": "জাতীয় সংসদ",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় সংসদের নাম কী?\n\nপ্রশ্ন: বাংলাদেশের জাতীয়",
+      "hyp": "একটি প্রমাণ যা আপনাই অবগमিত হওয়া চালান।\n\nআপনি উত্তরের ফলে প্রশ",
       "em": 0,
-      "contains": 1,
-      "judge": null
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/nonsensical and never states the answer \"জাতীয় সংসদ\" (Jatiya Sangsad), so it does not match the gold answer."
     },
     {
       "index": 10,
       "question": "ঢাকার আন্তর্জাতিক বিমানবন্দরের নাম কী?",
       "gold": "হজরত শাহজালাল আন্তর্জাতিক বিমানবন্দর",
       "category": "general_knowledge",
-      "hyp": "কার্বান স্টাইল বন্দর\n\nউত্তর: কার্বান স্টাইল বন্দর\n\nউত্তর: কার্বান",
+      "hyp": "সমাপ্ত হয়ে যাওয়া একটি অস্থল উপাধ্যায় ছাড়াও এই বিমানবন্দ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never names Hazrat Shahjalal International Airport, so it does not match the gold answer."
     },
     {
       "index": 11,
       "question": "বাংলাদেশের সবচেয়ে বড় নদী কোনটি?",
       "gold": "পদ্মা",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের সবচেয়ে বড় নদী কোনটি?\nউত্তর: বাংলাদেশের সবচেয়ে",
+      "hyp": "একটি প্রস্তাবা যা আমার মধ্যে অবগमিত হওয়া চাই।\n\nআমি বলছি যেখানে",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent filler text and never identifies the Padma (or any river), so it does not match the gold answer."
     },
     {
       "index": 12,
       "question": "পৃথিবীর বৃহত্তম মহাসাগর কোনটি?",
       "gold": "প্রশান্ত মহাসাগর",
       "category": "general_knowledge",
-      "hyp": "পৃথিবীর বৃহত্তম মহাসাগর কোনটি?\nউত্তর: পৃথিবীর বৃহত্তম মহা�",
+      "hyp": "একটি উত্তরে আলুচি।\n\nউত্তর:\n\nপৃথিবীর বৃহত্তম মহাসাগর হয় যা অব",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is incoherent and never identifies the Pacific Ocean (প্রশান্ত মহাসাগর), so it does not match the gold answer."
     },
     {
       "index": 13,
       "question": "ভারতের রাজধানী কোনটি?",
       "gold": "নয়াদিল্লি",
       "category": "general_knowledge",
-      "hyp": "আরো কিছু বুঝে গেলে আমার সাথে একটি প্রশ্ন করুন কোনটি একটি �",
+      "hyp": "আমাদের বিশ্বাস হল প্রথম এবং মহান অস্থায়ী রাজধানী ও সাধারণ �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incomplete and never actually names New Delhi, so it fails to match the gold answer."
     },
     {
       "index": 14,
       "question": "ভারতের জাতীয় পশু কোনটি?",
       "gold": "বাঘ",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশ প্রান্তের প্রান্ত প্রান্ত প্রান্ত প্রান্ত প্রান্ত প্রা�",
+      "hyp": "বিশ্ববিদ্যমান সম্মান ও অস্থিয় আক্ষরণ এর উপর লেখা হচ্ছে।\n\nআপনি �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies the national animal; it does not state \"tiger\" (বাঘ) as the gold answer requires."
     },
     {
       "index": 15,
       "question": "পাকিস্তানের রাজধানী কোনটি?",
       "gold": "ইসলামাবাদ",
       "category": "general_knowledge",
-      "hyp": "পাকিস্তানের রাজধানী কোনটি?\nউত্তর: পাকিস্তানের রাজধানী কোনটি?",
+      "hyp": "আমাদের একটি বিশ্লেষণ করবে।\n\nসংযুক্ষাম্ভ অথবা উপায়ের চর্ডাইনা�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent filler text and never states \"Islamabad,\" so it fails to match the gold answer."
     },
     {
       "index": 16,
       "question": "নেপালের রাজধানী কোনটি?",
       "gold": "কাঠমান্ডু",
       "category": "general_knowledge",
-      "hyp": "নেপালের রাজধানী কোনটি?\nউত্তর: নেপালের রাজধানী কোনটি?\nউত্তর: ন",
+      "hyp": "সিবারা\n\nবিষয়ক্ষেত্র: প্রস্তাবা অথবা উপায়গুলি\nআমাদের এই প্রস",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is Kathmandu, but the model answered \"Sibara,\" which does not match."
     },
     {
       "index": 17,
       "question": "শ্রীলঙ্কার রাজধানী কোনটি?",
       "gold": "শ্রী জাযবর্ধনপুর কোতে",
       "category": "general_knowledge",
-      "hyp": "শ্রীলঙ্কার রাজধানী কোনটি?\nউত্তর: শ্রীলঙ্কার রাজধানী কোনটি?",
+      "hyp": "সিলেক্ট করুন\n\nআমি এই প্রস্তাবা করি।\nএখন আমি মাধ্যমিক ও ছাদ গণিত",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer \"সিলেক্ট করুন\" is just a placeholder/UI text, not the capital name; it fails to state Sri Jayawardenepura Kotte."
     },
     {
       "index": 18,
       "question": "সৌরজগতের বৃহত্তম গ্রহ কোনটি?",
       "gold": "বৃহস্পতি",
       "category": "general_knowledge",
-      "hyp": "সৌরজগতের বৃহত্তম গ্রহ কোনটি?\nউত্তর: সৌরজগতের বৃহত্তম গ্রহ ক",
+      "hyp": "প্রসামিত হয়েছে এই জলবায়াক্ষ।\n\nআপনি আপনি উত্তর দেখে অন্ধকার শ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never identifies Jupiter (বৃহস্পতি), so it does not match the gold answer."
     },
     {
       "index": 19,
       "question": "সৌরজগতের ক্ষুদ্রতম গ্রহ কোনটি?",
       "gold": "বুধ",
       "category": "general_knowledge",
-      "hyp": "সৌরজগতের ক্ষুদ্রতম গ্রহ কোনটি?\nউত্তর: সৌরজগতের ক্ষুদ্রতম গ্�",
+      "hyp": "বাংলা প্রধান মণিশ হয়।\n\nবাংলা প্রধান মণিশ হয়।\nএই উত্তরকে আমরা",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies Mercury (বুধ), the smallest planet, so it fails to match the gold answer."
     },
     {
       "index": 20,
       "question": "পৃথিবীর সর্বোচ্চ পর্বতশৃঙ্গ কোনটি?",
       "gold": "এভারেস্ট",
       "category": "general_knowledge",
-      "hyp": "পৃথিবীর সর্বোচ্চ পর্বতশৃঙ্গ কোনটি?\nউত্তর: পৃথিবীর সর্বোচ",
+      "hyp": "একাধিক উত্তরে দেখা যাও।\n\nআমি আজ মহাশয় জাহান অফ টেলিকেন সাইড ফা�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never identifies Everest as the highest peak, so it does not match the gold answer."
     },
     {
       "index": 21,
       "question": "পানি কত ডিগ্রি সেলসিয়াসে ফুটতে শুরু করে (সামান্য চাপে)?",
       "gold": "১০০",
       "category": "general_knowledge",
-      "hyp": "পানি কত ডিগ্রি সেলসিয়াসে ফুটতে শুরু করে (সামান্য চাপে)?\n\nউত্তর",
+      "hyp": "একটি বাইজন্ট হয়।\n\nআমি আছি অধ্যাথি ও প্রথম জন্মদાર। আমি প্রবেশ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"একটি বাইজন্ট হয়\") is nonsensical and never states 100°C, so it does not match the gold answer."
     },
     {
       "index": 22,
       "question": "মানবদেহের সবচেয়ে বড় অঙ্গ কোনটি?",
       "gold": "ত্বক",
       "category": "general_knowledge",
-      "hyp": "মানবদেহের সবচেয়ে বড় অঙ্গ কোনটি?\nউত্তর: মানবদেহের সবচেয়ে ব",
+      "hyp": "একটি প্রস্থান করা হল।\n\nআমি আছিল যখন দুইজন জন্মগৃহ পর্যালী চাই",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is incoherent and never identifies the skin (ত্বক) as the largest organ, so it does not match the gold answer."
     },
     {
       "index": 23,
       "question": "প্রাপ্তবয়স্ক মানবদেহে কতটি হাড় থাকে?",
       "gold": "২০৬",
       "category": "general_knowledge",
-      "hyp": "প্রাপ্তবয়স্ক মানবদেহে কতটি হাড় থাকে?\n\nউত্তর: প্রাপ্তবয়স্ক ম",
+      "hyp": "১০\n\nআমি এই উত্তরকে সিদ্ধায় বলি।\nAnswer:\n\nনা, আমি এই উত্তরকে সিদ্ধায",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 10 bones, but the correct number of bones in an adult human body is 206."
     },
     {
       "index": 24,
       "question": "সূর্যের আলো থেকে কোন ভিটামিন তৈরি হয়?",
       "gold": "ভিটামিন ডি",
       "category": "general_knowledge",
-      "hyp": "সূর্যের আলো থেকে কোন ভিটামিন তৈরি হয়?\n\nউত্তর: সূর্যের আলো",
+      "hyp": "এটি বা প্রস্তুত করা করে দেখাই।\n\nআমি জানি অবজে উদাহরণ করেছি এই প",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never identifies vitamin D, so it fails to match the gold answer."
     },
     {
       "index": 25,
       "question": "শরীরে আয়র্নের অভাবে কোন রোগ হয়?",
       "gold": "রক্তস্বল্পতা",
       "category": "general_knowledge",
-      "hyp": "আয়র্নের অভাব করে সামান্য রোগ হয় যে সামান্য রোগ হয় তার ক",
+      "hyp": "সমস্যা প্রকারণ এবং উত্তর দিলেও মজাইয়া থাকে।\n\nআপনি এটি জানলেই �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the disease; it's a rambling, non-committal response that omits \"রক্তস্বল্পতা\" (anemia), the required answer."
     },
     {
       "index": 26,
       "question": "কম্পিউটারের মূল প্রসেসিং ইউনিটকে কী বলা হয়?",
       "gold": "সিপিউ",
       "category": "general_knowledge",
-      "hyp": "কম্পিউটারের মূল প্রসেসিং ইউনিটকে বলা হয় কম্পিউটারের মূল প্র",
+      "hyp": "সাধারণ আইডি\n\nআপনি এখন যদি অবগम করেন, তবে এটি জাগাল। এটি সাধারণ আ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is CPU (সিপিউ), but the model answered \"সাধারণ আইডি\" (general ID), which does not match the meaning of the central processing unit."
     },
     {
       "index": 27,
       "question": "পৃথিবীতে কতটি মহাদেশ আছে?",
       "gold": "৭",
       "category": "general_knowledge",
-      "hyp": "পৃথিবীতে মহাদেশ আছে কোন কিছু বৈধ বা প্রাথমিক প্রমাণ প্রদান",
+      "hyp": "সমস্যা উল্লেখযোগ্য হওয়া চাই।\n\nআপনি একটি জবাব দিলেই অনুরোধ ক",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the number of continents; it's a garbled, non-responsive sentence instead of \"7\"."
     },
     {
       "index": 28,
       "question": "পৃথিবীতে কতটি মহাসাগর আছে?",
       "gold": "৫",
       "category": "general_knowledge",
-      "hyp": "পৃথিবীতে কতটি মহাসাগর আছে?\n\nপ্রশ্ন: পৃথিবীতে কতটি মহাসাগর আছে",
+      "hyp": "একটি জনবাদ অংশ হয়।\n\nআমি যদি এই উত্তর লিখলে তা ভাষার ধরণ ও প্র",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 5 oceans, but the model's response is a garbled phrase that never states the number 5."
     },
     {
       "index": 29,
       "question": "জাতিসংঘের সদর দপ্তর কোথায়?",
       "gold": "নিউ ইয়র্ক",
       "category": "general_knowledge",
-      "hyp": "একটি সম্প্রদান স্থান হিসাবে বিশ্বাস করা হয়। এটি একটি সম্প্রদা�",
+      "hyp": "একটি প্রসঙ্গ বলেছি।\n\nআমি আজন্ম হয়া না, অবগम করি উপাধ্যায় ও স",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never states \"New York,\" so it fails to match the gold answer."
     },
     {
       "index": 30,
       "question": "ইউনেস্কোর সদর দপ্তর কোন শহরে?",
       "gold": "প্যারিস",
       "category": "general_knowledge",
-      "hyp": "সিলেক্ট করুন সিলেক্ট করুন সিলেক্ট করুন সিলেক্ট করুন সিলেক্ট",
+      "hyp": "একটি প্রমাণ দিলেই আমার উত্তর বাংলা হবে।\n\nআপনি মনে চিন্তা করছেন য",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model never names a city; it only says its answer would be in Bengali if given evidence, so it fails to state Paris."
     },
     {
       "index": 31,
       "question": "বিশ্ব স্বাস্থ্য সংস্থার সংক্ষিপ্ত রূপ কী?",
       "gold": "ডব্লিউএইচও",
       "category": "general_knowledge",
-      "hyp": "বিশ্ব স্বাস্থ্য সংস্থার সংক্ষিপ্ত রূপ বিশ্ব স্বাস্থ্য সংস্থ",
+      "hyp": "এটি মনে চলবে।\n\nআমি আগামী দিন জাহাগা অথবা উদ্ধার করেছি। আজ ওয়া",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never states the abbreviation \"WHO\" (ডব্লিউএইচও), so it fails to match the gold answer."
     },
     {
       "index": 32,
       "question": "জাপানের মুদ্রার নাম কী?",
       "gold": "ইয়েন",
       "category": "general_knowledge",
-      "hyp": "জাপানের মুদ্রার নাম কী?\nউত্তর: জাপানের মুদ্রার নাম কী?\nউত্তর:",
+      "hyp": "সিলেন্ট বা একটি উত্তর দেওয়া হবে।\n\nআমি আজ অস্থিয়ভাবে এই প্রশ্�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"silent or an answer will be given\") does not state \"Yen,\" the correct name of Japan's currency."
     },
     {
       "index": 33,
       "question": "যুক্তরাজ্যের মুদ্রার নাম কী?",
       "gold": "পাউন্ড",
       "category": "general_knowledge",
-      "hyp": "যুক্তরাজ্যের মুদ্রার নাম কী?\nউত্তর: যুক্তরাজ্যের মুদ্রার না�",
+      "hyp": "সিলেন্ট প্রস্তাবা\n\nআমি এটি আছে। উত্তর দেওয়া হবে অন্য প্রশ্নের �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"pound,\" but the model gave a garbled/unrelated response (\"সিলেন্ট প্রস্তাবা\") that does not name the UK currency."
     },
     {
       "index": 34,
       "question": "যুক্তরাষ্ট্রের মুদ্রার নাম কী?",
       "gold": "ডলার",
       "category": "general_knowledge",
-      "hyp": "মুদ্রার নাম কী?\n\nপ্রশ্ন: যুক্তরাষ্ট্রের মুদ্রার নাম কী?\nউত্তর",
+      "hyp": "সিলেন্ডার\n\nবা এটি প্রস্তাবার উত্তর হয় না? আমি অনুমান করছি। এই",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"ডলার\" (dollar), but the model answered \"সিলেন্ডার,\" which does not match the currency name."
     },
     {
       "index": 35,
       "question": "ভারতের মুদ্রার নাম কী?",
       "gold": "রুপি",
       "category": "general_knowledge",
-      "hyp": "মুদ্রা করা করা করা করা করা করা করা করা করা করা করা করা করা করা",
+      "hyp": "বিশ্বব্যাপক সময়ের একটি জন্মস্থালা হল আগার দেহ।\n\nআপনি উত্তরটি অ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is an unrelated, nonsensical sentence that never mentions the rupee, so it does not match the gold answer."
     },
     {
       "index": 36,
       "question": "স্থলচরে সবচেয়ে দ্রুতগামী প্রাণী কোনটি?",
       "gold": "চিতা",
       "category": "general_knowledge",
-      "hyp": "স্থলচরে সবচেয়ে দ্রুতগামী প্রাণী কোনটি?\nউত্তর: স্থলচরে সবচে",
+      "hyp": "উপস্থিত বা অধিকাংশ জায়ক এমন হয়।\n\nআপনি আপনি এই প্রশ্নে উত্তর �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies the cheetah (চিতা), so it does not match the gold answer."
     },
     {
       "index": 37,
       "question": "স্থলচরে সবচেয়ে বড় স্তন্যপায়ী প্রাণী কোনটি?",
       "gold": "হাতি",
       "category": "general_knowledge",
-      "hyp": "স্থলচরে সবচেয়ে বড় স্তন্যপায়ী প্রাণী কোনটি?\n\nউত্তর: স্থলচ",
+      "hyp": "একটি উত্তর দিলুম।\n\nআপনি আপনি মাধ্যমে অস্থিত হওয়া চাই, তখন আপন",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is nonsensical filler (\"a answer dilum\") and never identifies the elephant, so it does not match the gold answer."
     },
     {
       "index": 38,
       "question": "পৃথিবীর বৃহত্তম স্তন্যপায়ী প্রাণী কোনটি?",
       "gold": "নীল তিমি",
       "category": "general_knowledge",
-      "hyp": "পৃথিবীর বৃহত্তম স্তন্যপায়ী প্রাণী কোনটি?\nউত্তর: পৃথিবী",
+      "hyp": "একটি উত্তর দেখুন।\n\nপ্রস্তুত আলোচনা:\n\nবৃহত্তম স্তন্যপায়ী প্র",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is truncated/incomplete (\"See an answer... বৃহত্তম স্তন্যপায়ী প্র\") and never actually states \"blue whale,\" so it fails to match the gold answer."
     },
     {
       "index": 39,
       "question": "সবচেয়ে উঁচু স্তন্যপায়ী প্রাণী কোনটি?",
       "gold": "জিরাফ",
       "category": "general_knowledge",
-      "hyp": "সবচেয়ে উঁচু স্তন্যপায়ী প্রাণী কোনটি?\n\nউত্তর: সবচেয়ে উ�",
+      "hyp": "একটি বিশ্লেষণ করো।\n\nসমাধান:\n\nআপনি আলোক্ষা ও অধ্যায় দেখে প্রশ্ন",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"analyze one\") is a non-answer that never identifies the giraffe, so it does not match the gold answer."
     },
     {
       "index": 40,
       "question": "ক্রিকেটে একটি ওভানে কতটি বল থাকে?",
       "gold": "৬",
       "category": "general_knowledge",
-      "hyp": "ক্রিকেটে একটি ওভানে কতটি বল থাকে?\n\nপ্রশ্ন: ক্রিকেটে একটি ওভানে কত",
+      "hyp": "১৪০ মিনিট\n\nআমি আছে সবচেয়ে ছোটে চালান। যা জন্মস্থানে অবস্থা�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 6 balls per over, but the model answered \"140 minutes,\" which does not match."
     },
     {
       "index": 41,
       "question": "ফুটবলে একটি দলে কতজন খেলোয়াড় থাকে?",
       "gold": "১১",
       "category": "general_knowledge",
-      "hyp": "একটি দলে কতজন খেলোয়াড় থাকে?\n\nপ্রশ্নের উত্তর কোন কারণে এটি প",
+      "hyp": "10\n\nএই প্রসঙ্গে সমাধিক বা মহাশাল আছে। যদি আপনি অন্য জাণনা করতে চ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 11 players per team, but the model answered 10, which does not match."
     },
     {
       "index": 42,
       "question": "বাস্কেটবলে একটি দলে কতজন খেলোয়াড় থাকে?",
       "gold": "৫",
       "category": "general_knowledge",
-      "hyp": "বাস্কেটবলে একটি দলে কতজন খেলোয়াড় থাকে?\n\nপ্রশ্ন: বাস্কেটবলে এ",
+      "hyp": "10\n\nআমি আছিল প্রথম জন্মস্টাইল অধ্যায়ে উপর চিত্র ও প্রশ্ন প্রদা�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 5 players per basketball team, but the model answered 10, which does not match."
     },
     {
       "index": 43,
       "question": "গ্রীষ্মকালীন অলিম্পিক কত বছর পর পর অনুষ্ঠিত হয়?",
       "gold": "৪",
       "category": "general_knowledge",
-      "hyp": "গ্রীষ্মকালীন অলিম্পিক পর অনুষ্ঠিত হয় গ্রীষ্মকালীন অলিম্প",
+      "hyp": "সমস্যা উত্তরের জন্য এটি আমাদের চাই।\n\nআপনি এই প্রশ্নে উত্তর দেখেছ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer gives no actual response (it's a meta/placeholder statement about the question rather than stating \"4 years\"), so it does not match the gold answer."
     },
     {
       "index": 44,
       "question": "মাইক্রোসফট প্রতিষ্ঠা করেন কে?",
       "gold": "বিল গেটস",
       "category": "general_knowledge",
-      "hyp": "মাইক্রোসফট প্রতিষ্ঠা করেন কে?\nউত্তর: মাইক্রোসফট প্রতিষ্ঠা করেন",
+      "hyp": "সম্বল এবং আয়ুদ হালও জি টাইগার ও অধ্যাথি গোলান্দ করেন।\n\nআমি �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is garbled/nonsensical and never mentions Bill Gates, so it does not match the gold answer."
     },
     {
       "index": 45,
       "question": "গুগল প্রতিষ্ঠা করেন কে?",
       "gold": "ল্যারি পেজ",
       "category": "general_knowledge",
-      "hyp": "গুগল প্রতিষ্ঠা করেন কে? এটি কিছু প্রশ্ন হয়ে পড়েছে। এটি কি�",
+      "hyp": "সামান্য বিশ্লেষণ\n\n### উত্তরঃ\nগুগল একটি আইসাইটম ওয়েবাইন প্রতিষ্�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never names Larry Page (or Larry Page and Sergey Brin), so it fails to match the gold answer."
     },
     {
       "index": 46,
       "question": "আইফোন কোন কোম্পানির উৎপাদিত?",
       "gold": "অ্যাপল",
       "category": "general_knowledge",
-      "hyp": "আইফোন কোন কোম্পানির উৎপাদিত করে না কারণ আইফোন কোন কোম্পান",
+      "hyp": "একটি সংস্থা যেখামে আইফোন ব্লগ ও অবজেক্টিভ ফাইল হয়।\n\nআমি আছে �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never names Apple; it gives a garbled, non-committal phrase about \"an organization where iPhone blog and objective file happens,\" which does not match the gold answer \"Apple.\""
     },
     {
       "index": 47,
       "question": "পাইথন কী ধরনের ভাষা?",
       "gold": "প্রোগ্রামিং ভাষা",
       "category": "general_knowledge",
-      "hyp": "পাইথন কী ধরনের ভাষা? পাইথন এটি প্রাথমিক ভাষা নামে বোলা হয়। �",
+      "hyp": "পাইথন এটি সম্বস্থানিক আইলিয়ন মাধ্যমে চালান।\n\nপ্রশ্ন: পাইথন কি �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is garbled and never states that Python is a programming language; it doesn't convey the gold answer's meaning."
     },
     {
       "index": 48,
       "question": "ইন্টারনেটের পূর্বসূরি কোন নেটওয়ার্ক ছিল?",
       "gold": "আরপানেট",
       "category": "general_knowledge",
-      "hyp": "একটি সামান্য সমাধান করুন।\n\nউত্তর: একটি সামান্য সমাধান করুন।\n\nউত",
+      "hyp": "একটি সম্ভাগ আছে।\n\nআপনি যদি মাধ্যমিক ও উচ্চবিদ্যালয়ের প্রজিশ্য �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled/incomplete and never names ARPANET, the gold answer."
     },
     {
       "index": 49,
       "question": "সালোকসংশ্লেষণের সময় উদ্ভিদ কোন গ্যাস নির্গত করে?",
       "gold": "অক্সিজেন",
       "category": "general_knowledge",
-      "hyp": "সালোকসংশ্লেষণের সময় উদ্ভিদ কোন গ্যাস নির্গত করে?\nউত্তর: সাল",
+      "hyp": "প্রথম বা মধ্য শ্লেষণ হল এই জন্য আবার অন্য সময়ে চাইছে।\n\nআটি প্র",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never identifies oxygen as the gas released during photosynthesis, so it does not match the gold answer."
     },
     {
       "index": 50,
       "question": "সালোকসংশ্লেষণের সময় উদ্ভিদ কোন গ্যাস গ্রহণ করে?",
       "gold": "কার্বন ডাই অক্সাইড",
       "category": "general_knowledge",
-      "hyp": "সালোকসংশ্লেষণের সময় উদ্ভিদ করে সালোক গ্রহণ করে সালোক গ্রহ",
+      "hyp": "প্রথম বা মধ্য শ্লেষণ এবং অগ্রসর শ্লেষণ হল আইসাইটামাটিক ও ডিরিজ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies carbon dioxide, the gas plants absorb during photosynthesis."
     },
     {
       "index": 51,
       "question": "পৃথিবী সূর্যকে কেন্দ্র করে পরিক্রমা করে—এই বিন্যাসের নাম কী?",
       "gold": "হেলিওসেন্ট্রিক",
       "category": "general_knowledge",
-      "hyp": "সুর্য কেন্দ্র করে পরিক্রমা করে সুর্যের স্থান বিন্যাস করে সুর",
+      "hyp": "এটি আলোক্ষণ হয়।\n\nআসুন উত্তর লিখো।\n\nউত্তর:\n\nপৃথিবী সূর্যকে ক",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled/incomplete and never states \"heliocentric\" (the gold answer); it just trails off without naming the arrangement."
     },
     {
       "index": 52,
       "question": "রক্তের জাতনির্ণয়ে কোন গ্রুপ সার্বজনীন দাতা হিসেবে পরিচিত?",
       "gold": "ও প্লাস",
       "category": "general_knowledge",
-      "hyp": "সার্বজনীন দাতা হিসেবে পরিচিত গ্রুপ সার্বজনীন দাতা হিসেবে পরি�",
+      "hyp": "উপস্থায়ম মধূর এর শিক্ষাওয়া অধ্যাধিকার সম্পর্কে আলোচনা করা",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies the blood group; it does not state \"O positive\" as the universal donor."
     },
     {
       "index": 53,
       "question": "বাংলাদেশের জাতীয় পতাকার পটভূমির রঙ কোনটি?",
       "gold": "সবুজ",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় পতাকার পটভূমির রঙ কোনটি?\nউত্তর: বাংলাদেশের",
+      "hyp": "সিলিনা\n\nবাংলাদেশের একটি মহাশয় আজ্ঞা করেছে যে বাংলাদেশের জাতীয",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"সবুজ\" (green), but the model answered \"সিলিনা,\" which does not match the background color of Bangladesh's flag."
     },
     {
       "index": 54,
       "question": "বাংলাদেশের মুদ্রার নাম কী?",
       "gold": "টাকা",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশ মুদ্রা করা করা করা করা করা করা করা করা করা করা করা কর",
+      "hyp": "সিলেকট প্রস্টন\n\nবা উত্তরঃ\nখানি হয়েছে এই প্রশ্ন। আমি অফিসার ও �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"টাকা\" (Taka), but the model answer \"সিলেকট প্রস্টন\" (nonsensical/garbled text) does not convey the currency name."
     },
     {
       "index": 55,
       "question": "বাংলাদেশের কেন্দ্রীয় ব্যাংকের নাম কী?",
       "gold": "বাংলাদেশ ব্যাংক",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশ কেন্দ্রীয় ব্যাংক বা বাংলাদেশ কেন্দ্রীয় ব্যাংক বা",
+      "hyp": "সিলেম প্রসাইদ এবং আইএসওয়ার অফিসে জানান।\n\nআটি উত্তর হল সিলেম প",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"সিলেম প্রসাইদ...\") is nonsensical and does not name \"বাংলাদেশ ব্যাংক\" (Bangladesh Bank), the correct central bank."
     },
     {
       "index": 56,
       "question": "বাংলাদেশের সর্বোচ্চ আদালতের নাম কী?",
       "gold": "সুপ্রিম কোর্ট",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশ আদালত সর্বোচ্চ আদালত বলে বা বাংলাদেশ আদালত সর্বোচ্চ �",
+      "hyp": "একটি প্রস্তাবা করুন।\n\nআমি অবিশ্যাম গৌরব সংগীত ও জয়নী সংগ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never names the Supreme Court (সুপ্রিম কোর্ট), so it does not match the gold answer."
     },
     {
       "index": 57,
       "question": "বাংলাদেশ সশস্ত্র বাহিনীর প্রধান সেনাপতিকে কী বলা হয়?",
       "gold": "সেনাধ্যক্ষ",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশ সশস্ত্র বাহিনীর প্রধান সেনাপতিকে কী বলা হয়?\n\nউত্তর: �",
+      "hyp": "একটি মহম্মদ জায়োদ্ধার আজ্ঞা ও অবস্থান করেছে।\n\nআমি উত্তর লিখি।",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is incoherent and never states the correct term \"সেনাধ্যক্ষ\" (Chief of Army Staff), so it does not match the gold answer."
     },
     {
       "index": 58,
       "question": "বাংলাদেশের বৃহত্তম বন্দর কোনটি?",
       "gold": "চট্টগ্রাম",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের বৃহত্তম বন্দর কোনটি?\nউত্তর: বাংলাদেশের বৃহত্তম বন্�",
+      "hyp": "সংবাদ প্রদান করা হয়।\n\nএই উত্তরকে আপনি একটি মজায় জানিবেন, অথ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"সংবাদ প্রদান করা হয়\" / \"news is provided\") does not name a port at all, so it fails to match the gold answer \"চট্টগ্রাম\" (Chittagong)."
     },
     {
       "index": 59,
       "question": "পৃথিবীর জনসংখ্যার দিক থেকে বৃহত্তম দেশ কোনটি (২০২৩)?",
       "gold": "ভারত",
       "category": "general_knowledge",
-      "hyp": "পৃথিবীর জনসংখ্যার দিক থেকে বৃহত্তম দেশ কোনটি (২০২৩)\nউত্ত",
+      "hyp": "সবচেয়ে মজাটা এই আলু হল অধ্যায়।\n\nআপনি উত্তর লেখেন। প্রশ্নের �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies India (or any country) as the most populous; it fails to answer the question."
     },
     {
       "index": 60,
       "question": "বাংলাদেশের আয়তন প্রায় কত বর্গকিলোমিটার?",
       "gold": "১৪৭৫৭০",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের আয়তন প্রায় কত বর্গকিলোমিটার?\n\nউত্তর: বাংলাদেশের আ",
+      "hyp": "এটি সমস্যা জামাই করব।\n\nআপনি অনুমান করেছেন ওই উত্তরের ফলে এটি সম",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never states the area figure (147,570 sq km), so it does not match the gold answer."
     },
     {
       "index": 61,
       "question": "বাংলাদেশের জনসংখ্যা ২০২৩ সালে প্রায় কত কোটি?",
       "gold": "১৭",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জনসংখ্যা ২০২৩ সালে প্রায় কত কোটি?\n\nউত্তর: বাংল",
+      "hyp": "একটি উত্তর আমরণ।\n\nআপনি অবজিমাট হয়েছেন, ওই প্রশ্নে আপনি উত্তর দ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"একটি উত্তর আমরণ\") is a meaningless fragment that never states the population figure, so it does not match the gold answer of ১৭ কোটি."
     },
     {
       "index": 62,
       "question": "বাংলাদেশের কয়টি বিভাগ আছে?",
       "gold": "৮",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের কয়টি বিভাগ আছে? এটি প্রশ্ন করা হলে বাংলাদেশের কয়",
+      "hyp": "একটি সমুহ প্রশ্ন জাহান মোজা ও অবসার শিল্প সম্মাট চন্ডী বাহিন",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never states the number of divisions (8), so it does not match the gold answer."
     },
     {
       "index": 63,
       "question": "বাংলাদেশের কয়টি জেলা আছে?",
       "gold": "৬৪",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের কয়টি জেলা আছে বাংলাদেশের কয়টি জেলা আছে বাংলাদেশে",
+      "hyp": "একটি সমুহ প্রশ্ন যাওয়া হবে।\n\nআপনি অনুসারণ মোটাঃ\nপ্রশ্ন:\nবাংল",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 64 districts, but the model's response (\"a set of questions will be asked\") is irrelevant and gives no number."
     },
     {
       "index": 64,
       "question": "বাংলাদেশের প্রতিটি বিভাগের প্রশাসনিক প্রধানকে কী বলা হয়?",
       "gold": "কমিশনার",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের প্রতিটি বিভাগের প্রশাসনিক প্রধানকে কী বলা হয়?\n\nউত্ত",
+      "hyp": "এটি আমার উত্তর যদি অবস্থান করে তो মাই জানি।\n\nআমি এই প্রশ্নে খুজ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never states the answer \"কমিশনার\" (Commissioner), so it fails to match the gold answer."
     },
     {
       "index": 65,
       "question": "সিলেট শহরের পাশ দিয়ে কোন নদী প্রবাহিত?",
       "gold": "সুরমা",
       "category": "general_knowledge",
-      "hyp": "সিলেট শহরের পাশ দিয়ে কোন নদী প্রবাহিত হয়ে পাওয়া হয়েছে",
+      "hyp": "বাংলা মধ্যসাগরি নদী আমার উত্তর।\n\nআপনি একটি প্রশ্ন জাবে অনুবাধ্�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is garbled and never names the Surma river, so it does not match the gold answer."
     },
     {
       "index": 66,
       "question": "বাংলাদেশের সর্বদক্ষিণের জেলা কোনটি?",
       "gold": "কক্সবাজার",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের সর্বদক্ষিণের জেলা কোনটি?\nউত্তর: বাংলাদেশের সর্বদক্ষি�",
+      "hyp": "এই প্রসঙ্গে আমার উত্তর হবে বাংলাদেশের সর্বদক্ষিণের জেলা যথালয়",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is Cox's Bazar, but the model named \"যথালয়,\" which is not Cox's Bazar (and not a recognized district name), so it does not match."
     },
     {
       "index": 67,
       "question": "সেন্ট মার্টিন্স দ্বীপ অবস্থিত কোন জেলায়?",
       "gold": "কক্সবাজার",
       "category": "general_knowledge",
-      "hyp": "সেন্ট মার্টিন্স দ্বীপ এর জেলা নাম কোন জেলার স্থান করেন প্রশ্ন",
+      "hyp": "একটি প্রমাণ দেখুন।\n\nআপনি আপনি এই প্রশ্নে উত্তর লিখেছেন, কিংথা আ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent filler text and never states the district name \"Cox's Bazar,\" so it does not match the gold answer."
     },
     {
       "index": 68,
       "question": "সুন্দরবন প্রধানত কোন জেলায় অবস্থিত?",
       "gold": "খুলনা",
       "category": "general_knowledge",
-      "hyp": "সুন্দরবন প্রধানত কোন জেলায় অবস্থিত?\n\nপ্রশ্নের উত্তর কোন জেলা�",
+      "hyp": "একটি বহুজয়াম মাধ্যম ও আগত গৃহ হইয়াছিল।\n\nআমি উত্তর করি এখন �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never identifies Khulna as the district where the Sundarbans is located."
     },
     {
       "index": 69,
       "question": "লালমনিরহাট কোন বিভাগে?",
       "gold": "রংপুর",
       "category": "general_knowledge",
-      "hyp": "লালমনিরহাট কোন বিভাগে বিশ্বাস করেন না কিনা কারণ তার প্রাথমিক ব",
+      "hyp": "সংবাদল প্রদান করা হয়।\n\nআটি একটি মজায় উত্তর আছে, অথবা একটি জ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is Rangpur division, but the model's response (\"সংবাদল প্রদান করা হয়\") is a nonsensical phrase that does not name any division."
     },
     {
       "index": 70,
       "question": "কক্সবাজার সমুদ্র সৈকতের দৈর্ঘ্য প্রায় কত কিলোমিটার?",
       "gold": "১২০",
       "category": "general_knowledge",
-      "hyp": "কোন কিলোমিটার হবে কেন্দ্র কেন্দ্র কেন্দ্র কেন্দ্র কেন্দ্র কেন",
+      "hyp": "10,000\n\nসমাধানঃ\nনির্বাচন করুন।\n\nউত্তর:\nলেখা হইয়াছে এটি মহাসৌর",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is approximately 120 km, but the model answered 10,000, which does not match."
     },
     {
       "index": 71,
       "question": "বাংলাদেশের জাতীয় খেলা কোনটি হিসেবে পরিচিত?",
       "gold": "হকি",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের জাতীয় খেলা কোনটি হিসেবে পরিচিত?\n\nউত্তর: বাংলাদেশের",
+      "hyp": "একটি উত্তর লিখুন।\n\nউত্তর:\n\nসমাধান: আপনি এই প্রশ্নে মজাত ও অধ্যাথি",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/placeholder text and never states \"hockey\" (হকি), so it does not match the gold answer."
     },
     {
       "index": 72,
       "question": "বাংলাদেশীয় ক্রিকেট দলের ডাকনাম কী?",
       "gold": "বাঘ",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশীয় ক্রিকেট দলের ডাকনাম কী?\nউত্তর: বাংলাদেশীয় ক্রি�",
+      "hyp": "একজন সম্প্ষায় আছে।\n\nআসা উত্তর জানি না, অবশ্যই একটি চালান করে গ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer essentially says it doesn't know the answer, rather than stating the nickname \"বাঘ\" (Tiger), so it does not match the gold answer."
     },
     {
       "index": 73,
       "question": "শাকিব আল হাসান কোন খেলোয়াড়?",
       "gold": "ক্রিকেটার",
       "category": "general_knowledge",
-      "hyp": "সামান্য খেলোয়াড়\n\nপ্রশ্ন: কোন খেলোয়াড় আমার সামান্য খেল",
+      "hyp": "একটি প্রসঙ্গ দেখাই।\n\nআমি মাথার উপর চালিয়েছি। আজ জাতীহান ও অবদ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is incoherent and never identifies Shakib Al Hasan as a cricketer, so it fails to match the gold answer."
     },
     {
       "index": 74,
       "question": "সচিন তেন্ডুলকর কোন দেশের ক্রিকেটার?",
       "gold": "ভারত",
       "category": "general_knowledge",
-      "hyp": "সামারিক কর্মকারী করে সামারিক করে সামারিক করে সামারিক করে সামার",
+      "hyp": "এই প্রসঙ্গে বৈজয়ান আবির্যুদ্ধ হওয়া চাই।\n\nআমি মনে থাকি অথবা",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never states \"India\" (ভারত), so it fails to match the gold answer."
     },
     {
       "index": 75,
       "question": "লিওনেল মেসি কোন খেলোয়াড়?",
       "gold": "ফুটবলার",
       "category": "general_knowledge",
-      "hyp": "লিওনেল মেসি কোন খেলোয়াড়?\n\nপ্রশ্ন: লিওনেল মেসি কোন খেলোয়",
+      "hyp": "সাধারণ বাজারে একটি প্রথম ছবু দেখে আমার অভিযান হয়।\n\nআমি এই প্র",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never identifies Messi as a footballer, so it does not match the gold answer."
     },
     {
       "index": 76,
       "question": "ক্রিস্টিয়ানো রোনালদো কোন দেশের খেলোয়াড়?",
       "gold": "পর্তুগাল",
       "category": "general_knowledge",
-      "hyp": "ক্রিস্টিয়ানো রোনালদো কোন দেশের খেলোয়াড়?\nউত্তর: ক্রিস্�",
+      "hyp": "একটি প্রস্থান করুন।\n\nআমি আছি বাংলাদেশ জেলার মহাশা঳ণ গঙ্গা ও হাই",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never states Portugal; it gives unrelated text instead of the country name."
     },
     {
       "index": 77,
       "question": "নিম্নে দেওয়া কোনটি দেশের নাম: কুয়েত, বাহরাইন, ওমান—এগুলি কোন অঞ্চলের দেশ?",
       "gold": "পশ্চিম আশিয়া",
       "category": "general_knowledge",
-      "hyp": "কুয়েত একটি প্রান্ত এবং বাহরাইন একটি প্রান্ত এবং ওমান একটি �",
+      "hyp": "সংক্ষিপ্ত উত্তর\n\nসংক্ষিপ্ত উত্তর:\n\nউত্তর:\nAnswer:\n\nবাহরাইন এই দেশের কুয",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is garbled/incomplete and never states the region \"West Asia\" (পশ্চিম আশিয়া); it merely repeats part of the question about Bahrain."
     },
     {
       "index": 78,
       "question": "২০২২ ফিফা বিশ্বকাপ কোন দেশে অনুষ্ঠিত হয়েছিল?",
       "gold": "কাতার",
       "category": "general_knowledge",
-      "hyp": "বিশ্বকাপ কোন দেশে অনুষ্ঠিত হয়েছিল?\nউত্তর: বিশ্বকাপ কোন দেশে",
+      "hyp": "?\nআমি এটি সমস্যাটি জানি। আমি উত্তর গৃহ মাধ্যমে চাইবো।\n\nউত্তর:\nগৃ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer \"গৃ\" is an incomplete/garbled fragment that does not state \"Qatar\" (কাতার), so it fails to match the gold answer."
     },
     {
       "index": 79,
       "question": "ফিফা বিশ্বকাপ কত বছর পর পর অনুষ্ঠিত হয়?",
       "gold": "৪",
       "category": "general_knowledge",
-      "hyp": "কৃতের বছর পর পর অনুষ্ঠিত হয়।\n\nপ্রশ্ন: কোন প্রকারে পর অনুষ্�",
+      "hyp": "সমস্যাটি জানে আপনি এটি উত্তর দেবেন।\n\nআপনি মজাত খোলার ভাল ও সাধা�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent filler text and never states the answer (every 4 years), so it does not match the gold answer."
     },
     {
       "index": 80,
       "question": "বাংলাদেশের প্রথম সাধারণ নির্বাচন কত সালে অনুষ্ঠিত হয়?",
       "gold": "১৯৭৩",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের প্রথম সাধারণ নির্বাচন সালে অনুষ্ঠিত হয় কত সালে অন",
+      "hyp": "?\nআটি একটি মজবোতা ও আইসিয়ান উত্তর।\n\nউত্তর:\nএকটি সাধারণ নির্বাচন �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled/incoherent and never states a year, so it does not match the gold answer \"১৯৭৩\" (1973)."
     },
     {
       "index": 81,
       "question": "বাংলাদেশের বর্তমান সংবিধানের কয়টি অনুচ্ছেদ আছে?",
       "gold": "১৫৩",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের বর্তমান সংবিধানের কয়টি অনুচ্ছেদ আছে? উত্তর: বাংল",
+      "hyp": "একটি প্রস্তাবা যা মহাভারত ও গোষ্ঠী উপাদানের জন্য চালান।\n\nআমি এ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never states the number of articles (153), so it does not match the gold answer."
     },
     {
       "index": 82,
       "question": "বাংলাদেশের সংবিধানের মূল নীতিমালার সংখ্যা কত?",
       "gold": "৪",
       "category": "general_knowledge",
-      "hyp": "বাংলাদেশের সংবিধানের মূল নীতিমালার সংখ্যা কত হলো?\nউত্তর: বা�",
+      "hyp": "৪৩৫৭\n\nআমি এটি জানি। আমি অন্যদিন এই উত্তর চাহি থাকো। একজন গ�",
       "em": 0,
-      "contains": 0,
-      "judge": null
+      "contains": 1,
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 4, but the model answered \"৪৩৫৭\" (4357), which does not match the expected value."
     },
     {
       "index": 83,
       "question": "জাতীয় স্মৃতিসৌধ কোথায় অবস্থিত?",
       "gold": "সাভার",
       "category": "culture",
-      "hyp": "সম্পর্কিত প্রশ্ন প্রমাণ দেওয়া হবে প্রমাণ প্রয়োজন করে না। এ",
+      "hyp": "এটি প্রকৃতির বাড়ান।\n\nআমি আছে দুইজন ছালার চালান। এখন গোলান হ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is Savar, but the model answer says it is \"an extension of nature,\" never mentioning Savar, so it fails to match."
     },
     {
       "index": 84,
       "question": "একুশে ফেব্রুয়ারি কোন দিবস হিসেবে পালিত হয়?",
       "gold": "আন্তর্জাতিক মাতৃভাষা দিবস",
       "category": "culture",
-      "hyp": "একুশে ফেব্রুয়ারি কোন দিবস হিসেবে পালিত হয়?\n\nউত্তর: একুশে �",
+      "hyp": "আমার উত্তর যদি অনুরূপ হয়, তবে এটি মজাটাই থাকলেও জাগান।\n\nআমি �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": null,
+      "judge_reason": "judge error: timed out"
     },
     {
       "index": 85,
       "question": "বাংলাদেশের স্বাধীনতা দিবস কোন তারিখে পালিত হয়?",
       "gold": "২৬ মার্চ",
       "category": "culture",
-      "hyp": "বাংলাদেশের স্বাধীনতা দিবস কোন তারিখে পালিত হয়?\nউত্তর: বাংলাদ",
+      "hyp": "এটি আমার জন্য অবগमিত।\n\nআমি মনে চিত্ত করি ও উত্তর দেওয়া গুরুত",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer gives no date (it says the information is unknown to it), so it fails to state \"26 March\" as the gold answer requires."
     },
     {
       "index": 86,
       "question": "বিজয় দিবস কোন তারিখে পালিত হয়?",
       "gold": "১৬ ডিসেম্বর",
       "category": "culture",
-      "hyp": "বিজয় দিবস পালিত হয় কারণ এটি বিশ্বাস করে যাবে যার সম্প্রদান �",
+      "hyp": "সমবেদন একটি মহাশয়া আছে। যখন তার অজ্ঞ গুণ থেকে উল্টে চাই তার �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent/garbled text and never states the date 16 December, so it does not match the gold answer."
     },
     {
       "index": 87,
       "question": "পহেলা বৈশাখ কোন উৎসব?",
       "gold": "বাংলা নববর্ষ",
       "category": "culture",
-      "hyp": "প্রশ্নানুসারী বৈশাখ প্রাথমিক বিদ্যালয়ে প্রাথমিক বিদ্যালয়",
+      "hyp": "সম্পর্কিত মূল্যবান একটি জাদু আছে।\n\nআপনি অনুমান করেন না, তখন হ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is incoherent and never identifies Pohela Boishakh as the Bengali New Year (বাংলা নববর্ষ), so it does not match the gold answer."
     },
     {
       "index": 88,
       "question": "মঙ্গল শোভাযাত্রা কোন উপলক্ষে আয়োজিত হয়?",
       "gold": "পহেলা বৈশাখ",
       "category": "culture",
-      "hyp": "মঙ্গল শোভাযাত্রা আয়োজন করা হয় বাংলাদেশ সরকার এবং বাংলাদে",
+      "hyp": "সম্প্রদান বা অবস্থান এর জন্য\n\nআটি চালান। এই প্রশ্নটি দুটি ভাবে �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"Pohela Boishakh\" (Bengali New Year), but the model answer (\"for the presentation or location\") does not convey that occasion at all; it appears to be an irrelevant/garbled response."
     },
     {
       "index": 89,
       "question": "রবীন্দ্রনাথ ঠাকুর কোন বিষয়ে নোবেল পুরস্কার পান?",
       "gold": "সাহিত্য",
       "category": "culture",
-      "hyp": "রবীন্দ্রনাথ ঠাকুর নারী বাজার প্রতিষ্ঠাত বাবা রাজেন বাজার প্র",
+      "hyp": "সম্প্রদান ও আন্হা মহাশয়ের জন্য একটি উত্তর দেখুন।\n\nআপনি অনুমা�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled/nonsensical and never states \"সাহিত্য\" (Literature), so it does not match the gold answer."
     },
     {
       "index": 90,
       "question": "রবীন্দ্রনাথ ঠাকুরের বিখ্যাত কাব্যগ্রন্থ কোনটি?",
       "gold": "গীতাঞ্জলি",
       "category": "culture",
-      "hyp": "বিশ্বাস করুন বাংলার সামাজিক সমাজ সম্পর্কে একটি বিশ্বাস করুন ব",
+      "hyp": "সমস্পদ মহলেষা\n\nউত্তরঃ একটি গুরুত্বয়কূণ ও অধ্যাত্মিক উপাদান",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"Gitanjali,\" but the model gives a nonsensical phrase (\"সমস্পদ মহলেষা\" / \"a significant and spiritual element\") that does not name Gitanjali."
     },
     {
       "index": 91,
       "question": "কাজী নজরুল ইসলামকে কী বলা হয়?",
       "gold": "বিদ্রোহী কবি",
       "category": "culture",
-      "hyp": "কাজী নজরুল ইসলাম এক বিশ্বাস বা বিশ্বাস করে কাজী নজরুল ইসলাম",
+      "hyp": "সম্প্ষিক ও আন্দালি এবং অধিশোধক উপর ভিত্তি করে যাত্রা করে।\n\nআটি",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is incoherent and never states \"বিদ্রোহী কবি\" (Rebel Poet), so it fails to match the gold answer."
     },
     {
       "index": 92,
       "question": "কাজী নজরুল ইসলামের প্রথম কাব্যগ্রন্থের নাম কী?",
       "gold": "অগ্নিবীণা",
       "category": "culture",
-      "hyp": "কাজী নজরুল ইসলামের প্রথম কাব্যগ্রন্থের নাম কী?\nউত্তর: কাজী ন",
+      "hyp": "সিলেকটি এবং উত্তর আছে।\n\nআপনি অনুবাদ করে ওয়ার্ডে ফাইล হিসাবে �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model never actually names the first poetry collection; it only gives a meta remark (\"selected and the answer is there\") plus a truncated translation request, so it fails to state \"অগ্নিবীণা\" (Agnibina)."
     },
     {
       "index": 93,
       "question": "মাইকেল মধুসূদন দত্ত বাংলা সাহিত্যে কোন কাব্যরূপের প্রবর্তক?",
       "gold": "সনেট",
       "category": "culture",
-      "hyp": "মাইকেল মধুসূদন দত্ত বাংলা সাহিত্যে মাইকেল মধুসূদন দত্ত বাংল",
+      "hyp": "এটি আমার উত্তর করেছে।\n\nআপনি জানেন কয়টি অনুবাধাগী ও বাল্টার স",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never identifies the poetic form (sonnet), so it fails to match the gold answer."
     },
     {
       "index": 94,
       "question": "জীবনানন্দ দাশের বিখ্যাত কবিতা কোনটি?",
       "gold": "বনলতা সেন",
       "category": "culture",
-      "hyp": "জীবনানন্দ দাশের বিখ্যাত কবিতা কোনটি?\n\nউত্তর: জীবনানন্দ দাশের ব",
+      "hyp": "সমস্পদ মহলেষণ\n\nএই প্রক্ষেপনের উত্তর এখন আছে। অথবা একটি সংগুর্ত",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"বনলতা সেন\" (Bonlata Sen), but the model gave \"সমস্পদ মহলেষণ,\" a garbled/unrelated phrase that does not name the poem."
     },
     {
       "index": 95,
       "question": "সুকুমার রায়ের বিখ্যাত শিশুসাহিত্যের বই কোনটি?",
       "gold": "আবোল তাবোল",
       "category": "culture",
-      "hyp": "সুকুমার রায়ের বিখ্যাত শিশুসাহিত্যের বই কোনটি?\n\nউত্তর: সুক�",
+      "hyp": "প্রথম মহলেবা আছে।\n\nআপনি এখন উত্তর দেওয়া চাই, অন্যদণ্ডে জানাও ক",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"আবোল তাবোল\" (Abol Tabol), but the model's response (\"প্রথম মহলেবা আছে\") does not name that book, so it fails to match."
     },
     {
       "index": 96,
       "question": "বঙ্কিমচন্দ্র চট্টোপাধ্যায়ের বিখ্যাত উপন্যাস কোনটি?",
       "gold": "কপালকুণ্ডলা",
       "category": "culture",
-      "hyp": "বিশ্বের প্রাচীন সাধারণ সমাজের সম্পর্কে বিশ্বের প্রাচীন সাধারণ",
+      "hyp": "প্রমুদয় আবার একটি জল গৃহ হইয়াছিল।\n\nআসুন, আপনি অনুবাদ করে",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer gives a garbled, unrelated sentence (\"প্রমুদয় আবার একটি জল গৃহ হইয়াছিল\") instead of naming the novel *Kapalkundala*, so it does not match the gold answer."
     },
     {
       "index": 97,
       "question": "বাংলাদেশের জাতীয় সংগীতের প্রথম পঙ্কতি কোনটি?",
       "gold": "আমার সোনার বাংলা",
       "category": "culture",
-      "hyp": "বাংলাদেশের জাতীয় সংগীতের প্রথম পঙ্কতি কোনটি?\nউত্তর: বাংলাদ",
+      "hyp": "একটি উত্তর আসছে।\n\nপ্রশ্ন: বাংলাদেশের মধ্যবিতি ও অষ্টম শতাব্ধা গ�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer \"একটি উত্তর আসছে।\" (\"an answer is coming\") does not state the first line of Bangladesh's national anthem, \"আমার সোনার বাংলা,\" so it fails to match the gold answer."
     },
     {
       "index": 98,
       "question": "বাউল সঙ্গীতের প্রধান বাদ্যযন্ত্র কোনটি?",
       "gold": "একতারা",
       "category": "culture",
-      "hyp": "বাউল সঙ্গীতের প্রধান বাদ্যযন্ত্র কোনটি?\nউত্তর: বাউল সঙ্গীতের �",
+      "hyp": "একটি জবাহিলা মহম্মদ আজি অংসার শেখ ও বাউল সঙ্গীতের প্রধান বাদ্�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is garbled/truncated and never identifies the ektara (একতারা) as the main Baul instrument, so it does not match the gold answer."
     },
     {
       "index": 99,
       "question": "একতারা কোন ধরনের বাদ্যযন্ত্র?",
       "gold": "তন্ত্রী বাদ্য",
       "category": "culture",
-      "hyp": "একতারা কোন ধরনের বাদ্যযন্ত্র?\n\nপ্রশ্ন: একতারা কোন ধরনের বাদ্যযন",
+      "hyp": "সমস্পদ মহিলা ও আবাস অথবা গুরু হইল।\n\nআটি উত্তরটি জানো না, কিংব",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"তন্ত্রী বাদ্য\" (string instrument), but the model's response is a garbled phrase (\"সমস্পদ মহিলা ও আবাস অথবা গুরু হইল\") that never identifies the ektara as a string instrument, so it conveys no matching meaning."
     },
     {
       "index": 100,
       "question": "ভাটিয়ালি গান কোন পেশার মানুষের গান?",
       "gold": "মাঝি",
       "category": "culture",
-      "hyp": "প্রশ্নানুসারী আপনি প্রশ্নের উত্তর প্রদান করেন। এটি প্রশ্নের উ",
+      "hyp": "বাংলাদেশ এবং আমার স্থানাশ্লেষণ জনকদের অধিষ্ঠানে হয়েছে।\n\nআটি উ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"মাঝি\" (boatmen/ferrymen), but the model's response is incoherent and never identifies the profession, so it does not match."
     },
     {
       "index": 101,
       "question": "গারিয়া নাচ কোন জনগোষ্ঠীর ঐতিহ্যবাহী নাচ?",
       "gold": "সান্তাল",
       "category": "culture",
-      "hyp": "গারিয়া নাচ কোন জনগোষ্ঠীর ঐতিহ্যবাহী নাচ?\n\nপ্রশ্নের উত্তর ক�",
+      "hyp": "প্রমাণ দেখি\n\nএটি একটি সাধারণ বিষয় আছে। এটি মহাভারত ও অধ্যায় �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies the Santal community as the answer."
     },
     {
       "index": 102,
       "question": "নকশি কাঁথা কোন ধরনের হস্তশিল্প?",
       "gold": "সুচি কাজ",
       "category": "culture",
-      "hyp": "কাঁথা হস্তশিল্প সম্পর্কিত কার্য করে সম্পর্কিত কার্য করে সম্পর্ক",
+      "hyp": "সমাজ বা মহাশয়ের আচরণ এবং অধ্যাথি গৃহের উপর ভিত্তি করে চলেছে",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"needlework\" (সুচি কাজ), but the model answer discusses society/behavior and household, never identifying it as needlework."
     },
     {
       "index": 103,
       "question": "জামদানি কোন ধরনের বুনন শিল্প?",
       "gold": "সূক্ষ্ম সুতির বুনন",
       "category": "culture",
-      "hyp": "জামদানি কোন ধরনের বুনন শিল্প?\n\nপ্রশ্ন: জামদানি কোন ধরনের বুনন",
+      "hyp": "সমস্যা উল্লেখযোগ্য এবং আধ্যাত্মিক হওয়া চাই।\n\nআমি অনুক্রম ও �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is off-topic/incoherent (talks about problems being notable and spiritual, plus a truncated fragment) and never identifies Jamdani as fine cotton weaving, so it does not match the gold answer."
     },
     {
       "index": 104,
       "question": "ঘুড়ি উড়ানো উৎসব কোন উৎসবে অনুষ্ঠিত হয়?",
       "gold": "উত্তরায়ণ",
       "category": "culture",
-      "hyp": "ঘুড়ি উড়ানো উৎসব কোন উৎসবে অনুষ্ঠিত হয়?\nউত্তর: ঘুড়ি �",
+      "hyp": "সামাজিক আইটম প্রকাশ করো।\n\nপ্রশ্ন: একজন বাংলা দেশে যখন গৃহসভার �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"উত্তরায়ণ\" (Uttarayan/Makar Sankranti), but the model's response (\"সামাজিক আইটম প্রকাশ করো\") is not an answer at all; it appears to be an instruction/placeholder rather than naming the festival."
     },
     {
       "index": 105,
       "question": "হাডুডু কোন ধরনের খেলা?",
       "gold": "দেশীয় ক্রীড়া",
       "category": "culture",
-      "hyp": "হাডুডু কোন ধরনের খেলা?\n\nপ্রশ্ন: হাডুডু কোন ধরনের খেলা?\n\nউত্তর",
+      "hyp": "সমস্যা\n\nএটি একটি প্রশ্ন।\nআপনি আইসিও বা অবজেন মহাশয়ের জন্য উত্ত",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is that Hadudu is a traditional/indigenous (দেশীয়) sport, but the model answered \"সমস্যা\" (problem), which does not match."
     },
     {
       "index": 106,
       "question": "কাবডি কোন দেশের ঐতিহ্যবাহী খেলা?",
       "gold": "ভারত",
       "category": "culture",
-      "hyp": "কাবডি কোন দেশের ঐতিহ্যবাহী খেলা?\n\nপ্রশ্নের উত্তর কী হবে?\n\nউত্তর:",
+      "hyp": "একটি সমস্প্রদ্য জাগতিক মহাশয় আছে।\n\nআপনি উত্তরটি লিখে অন্য প্রশ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is a nonsensical sentence that never names India (or any country), so it does not match the gold answer."
     },
     {
       "index": 107,
       "question": "হুমায়ূন আহমেদ কী হিসেবে পরিচিত?",
       "gold": "লেখক",
       "category": "culture",
-      "hyp": "হুমায়ূন আহমেদ কী হিসেবে পরিচিত?\n\nউত্তর: হুমায়ূন আহমেদ ক�",
+      "hyp": "একটি বলা করে উত্তর দেওয়া জন্মস্থান ও অধ্যায় পরিচিত হিসেবে।",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"writer\" (লেখক), but the model's response is a garbled phrase about birthplace and chapter that never identifies him as a writer."
     },
     {
       "index": 108,
       "question": "বাংলাদেশের দূরদর্শন প্রতিষ্ঠানের সংক্ষিপ্ত রূপ কী?",
       "gold": "বিটিভি",
       "category": "culture",
-      "hyp": "বাংলাদেশ দেশের দূরদর্শন প্রতিষ্ঠান বা বাংলাদেশ দেশের দূরদর্শন",
+      "hyp": "এটি আমার মনে থাকা হয়।\n\nআমি অবসারে যখন জাতীয় ও গণতন্ত্র প্রত",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never states the answer \"বিটিভি\" (BTV), so it does not match the gold answer."
     },
     {
       "index": 109,
       "question": "বাংলা সিনেমার প্রথম চলচ্চিত্র কোনটি?",
       "gold": "জমিদার দর্পণ",
       "category": "culture",
-      "hyp": "বাংলা সিনেমার প্রথম চলচ্চিত্র কোনটি?\nউত্তর: বাংলা সিনেমার প্রথম",
+      "hyp": "একটি উত্তর দেখুন।\n\nসংযোজন ও মুদ্রণ আইডিয়া অধ্যাধিকার করুন",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"সংযোজন ও মুদ্রণ আইডিয়া অধ্যাধিকার করুন\") is an unrelated/garbled phrase that does not name the first Bengali film, whereas the gold answer is \"জমিদার দর্পণ\" (Zamindar Darpan)."
     },
     {
       "index": 110,
       "question": "তাজমহল কোথায় অবস্থিত?",
       "gold": "আগ্রা",
       "category": "culture",
-      "hyp": "তাজমহল কোথায় অবস্থিত না করা হয়েছে। তাজমহল কোথায় অবস্থিত",
+      "hyp": "এটি সেনা প্রধান মণ্ডলে আছে।\n\nআপনি বিশ্বাস করেন না, তখন উত্তর দেও",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is Agra, but the model says it is in \"Sena Pradhan Mandal,\" which does not match."
     },
     {
       "index": 111,
       "question": "সুন্দরবনের নামকরণ হয়েছে কোন বৃক্ষ থেকে?",
       "gold": "সুন্দরী",
       "category": "culture",
-      "hyp": "সুন্দরবনের নামকরণ হয়েছে কোন বৃক্ষ থেকে?\nউত্তর: সুন্দরবনের �",
+      "hyp": "প্রমাণিক জল ও গুরু শ্যালা\n\nসংগ্রহ করুন।\n\nউত্তর:\n\nপ্রমাণিক জল ও �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is the \"Sundari\" tree, but the model's response is garbled and names different things (e.g., \"প্রমাণিক জল ও গুরু শ্যালা\"), never mentioning Sundari."
     },
     {
       "index": 112,
       "question": "মুক্তিযুদ্ধে বাংলাদেশের নেতৃত্ব দেয় কোন রাজনৈতিক দল?",
       "gold": "আওয়ামী লীগ",
       "category": "culture",
-      "hyp": "বাংলাদেশ নেত্যার সম্পর্ক করে বাংলাদেশ নেত্যার সম্পর্ক করে বাংলা�",
+      "hyp": "সমাজবাড়ি প্রতিষ্ঠা এবং আওয়ামী গৌরব অধ্যাপণ ও উপসাল প্রতি�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never clearly identifies Awami League as the party that led Bangladesh in the Liberation War; it merely rambles about unrelated phrases containing the word \"আওয়ামী\" rather than stating the correct answer."
     },
     {
       "index": 113,
       "question": "জাতির পিতা বলতে কে বোঝায়?",
       "gold": "শেখ মুজিবুর রহমান",
       "category": "culture",
-      "hyp": "প্রশ্ন সংক্ষিপ্ত করে রাখো।\n\nউত্তরঃ প্রশ্ন সংক্ষিপ্ত করে রাখ�",
+      "hyp": "সম্ভব হয় না।\n\nআটি একটি মহাশয়ের উত্তর আছে, অন্ধকাঠে চালান দেখ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"সম্ভব হয় না...\") is incoherent and never names Sheikh Mujibur Rahman, so it does not match the gold answer."
     },
     {
       "index": 114,
       "question": "বাংলাদেশের জাতীয় ক্রীড়া দিবস কবে পালিত হয়?",
       "gold": "২৭ নভেম্বর",
       "category": "culture",
-      "hyp": "বাংলাদেশের জাতীয় ক্রীড়া দিবস পালিত হয় বাংলাদেশের জাতীয",
+      "hyp": "সম্মান ও অনুগ্রহ একটি আইওয়ার উপায়।\n\nআমি এখন একটি প্রশ্ন চাল",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"সম্মান ও অনুগ্রহ একটি আইওয়ার উপায়\") is unrelated to the question and does not state the date 27 November."
     },
     {
       "index": 115,
       "question": "ভাষা আন্দোলন কোন সালে ঘটে?",
       "gold": "১৯৫২",
       "category": "culture",
-      "hyp": "সাল মুসলিম সাল আন্দোলন করে প্রাপ্ত হয়ে গেছে।\n\nপ্রশ্ন: একটি স",
+      "hyp": "একমাত্র প্রসঙ্গ বিশ্বাস হয়।\n\nআপনি মাধ্যমে উত্তর জানেন না? অথবা",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer (\"একমাত্র প্রসঙ্গ বিশ্বাস হয়\") is incoherent and never states the year 1952, so it does not match the gold answer."
     },
     {
       "index": 116,
       "question": "শহীদ মিনার কোন স্মৃতিতে নির্মিত?",
       "gold": "ভাষা শহীদ",
       "category": "culture",
-      "hyp": "সম্পর্কিত স্মৃতিতে কোন স্মৃতিতে নির্মিত হয়ে প্রাপ্ত হয়েছ",
+      "hyp": "বলা হবে প্রস্থান ও আমাদের একটি সময়।\n\nআমি অফিস জায়গাটি চালান �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"ভাষা শহীদ\" (the Language Martyrs), but the model's response is an incoherent phrase about \"প্রস্থান ও আমাদের একটি সময়\" that never mentions the language movement martyrs, so it does not match in meaning."
     },
     {
       "index": 117,
       "question": "ঈদুল ফিতর কোন উৎসবের সমাপ্তি?",
       "gold": "রমজান",
       "category": "culture",
-      "hyp": "ঈদুল ফিতর কোন উৎসবের সমাপ্তি এর সম্প্রদান করে সম্প্রদান করে স",
+      "hyp": "এটি বা আইএফআই মহাদয় ও অধ্যাথি হিসাবে জানা ছিল।\n\nপ্রথম উত্তর:\n\nউত",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is garbled and never identifies Ramadan (রমজান) as the festival that Eid al-Fitr concludes."
     },
     {
       "index": 118,
       "question": "ঈদুল আজহা কোন পশু উৎসর্গের উৎসব?",
       "gold": "কোরবানি",
       "category": "culture",
-      "hyp": "এটি একটি প্রান্ত প্রান্ত প্রান্ত প্রান্ত প্রান্ত প্রান্ত প্রান্�",
+      "hyp": "এটি সামাজিক বা অধিদ্যালয়ের প্রথম প্রণালী হয়।\n\nআমি একটি প্রশ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never identifies the sacrifice (Qurbani/cow-goat sacrifice) as the gold answer requires."
     },
     {
       "index": 119,
       "question": "লালবাগ কেল্লা কোথায় অবস্থিত?",
       "gold": "ঢাকা",
       "category": "culture",
-      "hyp": "লালবাগ কেল্লা কেল্লা কেল্লা কেল্লা কেল্লা কেল্লা কেল্লা কেল্লা �",
+      "hyp": "বাংলাদেশ প্রধানমন্ত্র সি.এফ. একটি মহিশ্রার জেলার উপর আছে।\n\nআপনি �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's answer is garbled and never identifies Dhaka; it vaguely mentions Bangladesh and a district without naming the city, so it does not match the gold answer."
     },
     {
       "index": 120,
       "question": "হাওর অঞ্চলের জন্য বিখ্যাত জেলা কোনটি?",
       "gold": "সুনামগঞ্জ",
       "category": "culture",
-      "hyp": "হাওর অঞ্চলের জন্য বিখ্যাত জেলা হাওর জেলা হয়।\n\nপ্রশ্ন: হাওর জে",
+      "hyp": "সমস্প্রদ্য একটি জেলা আছে।\n\nআপনি মাধ্যমিক শিল্প গণিত পরীক্ষার উত",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never names সুনামগঞ্জ (Sunamganj), so it fails to match the gold answer."
     },
     {
       "index": 121,
       "question": "সোনারগাঁ কোথায় অবস্থিত?",
       "gold": "নারায়ণগঞ্জ",
       "category": "culture",
-      "hyp": "সোনারগাঁ একটি পুরানো পুরানো পুরানো পুরানো পুরানো পু",
+      "hyp": "এটি প্রধান মহলেদা বা উপমাধুয়া জাদুতে আছে।\n\nআপনি এই প্রশ্নে উ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never mentions Narayanganj; it gives garbled/nonsensical place names (\"মহলেদা\", \"উপমাধুয়া জাদুতে\") that do not match the gold answer."
     },
     {
       "index": 122,
       "question": "পাঁচালি কোন ধরনের খেলা?",
       "gold": "ঘুড়ি",
       "category": "culture",
-      "hyp": "পাঁচালি কোন ধরনের খেলা?\n\nপ্রশ্ন: পাঁচালি কোন ধরনের খেলা?\n\nউত্তর: �",
+      "hyp": "সমস্যা উত্তর দিন।\n\nপ্রশ্ন: একটি বাংলা মহিশ্র হিসাবে আছে কি?\n\nউত্তর",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model gave no actual answer (\"সমস্যা উত্তর দিন\" / a non-answer), failing to state that পাঁচালি is a kite (ঘুড়ি) game."
     },
     {
       "index": 123,
       "question": "বাংলাদেশের জাতীয় ফুল লালসুন্দরী না শাপলা—সঠিক উত্তর কোনটি?",
       "gold": "শাপলা",
       "category": "culture",
-      "hyp": "বাংলাদেশের জাতীয় ফুল লালসুন্দরী না শাপলা সঠিক উত্তর কোন",
+      "hyp": "(A) সমাজ ও মহান আবাস অধ্যাপণ।\n\nউত্তর: (B) একজন গৃহস্থ হওয়া চাইছ",
       "em": 0,
-      "contains": 1,
-      "judge": 0
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is \"শাপলা\" (water lily), but the model's response is incoherent and never identifies শাপলা (it gives unrelated options about society/homesteading), so it fails to match."
     },
     {
       "index": 124,
       "question": "রমজান মাসের পর কোন উৎসব আসে?",
       "gold": "ঈদুল ফিতর",
       "category": "culture",
-      "hyp": "রমজান মাসের পর কোন উৎসব আসে?\n\nউত্তর: রমজান মাসের পর কোন উৎসব আস",
+      "hyp": "বিশ্বাস করি।\n\nআটি একটি অনুবাদ করা হয়েছে, যাতে প্রথম জাগল ও পর",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never identifies the festival; it fails to state \"Eid al-Fitr\" (ঈদুল ফিতর), the gold answer."
     },
     {
       "index": 125,
       "question": "বাংলা নববর্ষ কোন মাসে শুরু হয়?",
       "gold": "বৈশাখ",
       "category": "culture",
-      "hyp": "বাংলা নববর্ষ কোন মাসে শুরু হয়?\n\nউত্তর: বাংলা নববর্ষ মাসে শু",
+      "hyp": "একটি প্রসঙ্গ দিয়েছি।\n\nআমি আজ অফিটাল ওয়েবাইনে জানি যে বাংলা ন",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is truncated/incoherent and never actually states \"বৈশাখ\" (Boishakh), so it fails to convey the gold answer."
     },
     {
       "index": 126,
       "question": "১ + ১ কত?",
       "gold": "২",
       "category": "arithmetic",
-      "hyp": "২\n\nপ্রশ্ন: ২ + ২ কত?\nউত্তর: ৪\n\nপ্রশ্ন: ২ + ২ + ২ কত?\nউত্তর: ৬",
+      "hyp": "৪\n\nআমি এটা সাবধান হইব। আজকেও মনে চিত্ত জাগলে যদি আমি অস্থিত হয�",
       "em": 0,
-      "contains": 1,
-      "judge": 1
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered ৪ (4) while the gold answer is ২ (2), so it does not match."
     },
     {
       "index": 127,
       "question": "২৫ + ৩৭ কত?",
       "gold": "৬২",
       "category": "arithmetic",
-      "hyp": "২১২\n\nপ্রশ্ন: ২৫ + ৩৭ কত?\nউত্তর: ২১২\n\nপ্রশ্ন: ২৫ + ৩৭ ক",
+      "hyp": "?\n\nসমাধিক প্রকাশের সংখ্যা এবং বিচারের উপর জন্মানুচ্ছেদ হয়।\n\nএট",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and does not state 62 (৬২), so it fails to match the gold answer."
     },
     {
       "index": 128,
       "question": "১০০ - ৪৮ কত?",
       "gold": "৫২",
       "category": "arithmetic",
-      "hyp": "৪৮০০\n\nপ্রশ্ন: ৪৮০০ কত?\nউত্তর: ৪৮০০\n\nপ্রশ্ন: ৪৮০০ ক",
+      "hyp": "?\n\nএটি একটি সমাবেদন হয়। আপনি অবসারে জানলেন যে এই প্রশ্ন উত্তর দি�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and provides no numeric response, so it does not match the gold answer of 52."
     },
     {
       "index": 129,
       "question": "১২ × ১২ কত?",
       "gold": "১৪৪",
       "category": "arithmetic",
-      "hyp": "১৪৪\n\nAnswer:\nThe product of 12 and 12 is 144. Therefore, the correct answer is 144.\n\nThe answer is 144. So, the final answer is \\boxed{144}.\nAnswer:\nThe product of",
+      "hyp": "৪৮৬\n\nAnswer:\nThe product of 12 and 12 is calculated as follows:\n\n$$\n12 \\times 12 = 144\n$$\n\nTherefore, the correct answer is $\\boxed{144}$.\nAnswer:\n\\boxed{144",
       "em": 0,
       "contains": 1,
-      "judge": 1
+      "judge": 0,
+      "judge_reason": "WRONG — The model's stated answer is ৪৮৬ (486), which does not match the gold answer ১৪৪ (144)."
     },
     {
       "index": 130,
       "question": "১৪৪ ÷ ১২ কত?",
       "gold": "১২",
       "category": "arithmetic",
-      "hyp": "১২\n\nAnswer:\nThe question is 144 divided by 12, which is 12. The answer is 12.\nThe answer is 12.\n\nAnswer:\n12\n\nAnswer:\n12\n\nAnswer:\n12\n\nAnswer:\n12\n\nAnswer:\n1",
+      "hyp": "?\n\nসমাসঃ\n\nআটি একটা বিশেষ মান হল। আজন্য এই মান অথবা একটি সমাস হয়।",
       "em": 0,
-      "contains": 1,
-      "judge": 1
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent text about \"সমাস\" and never states the quotient ১২ (12), so it does not match the gold answer."
     },
     {
       "index": 131,
       "question": "৩৩ + ৪৪ কত?",
       "gold": "৭৭",
       "category": "arithmetic",
-      "hyp": "১১\n\nপ্রশ্ন: ২৪ + ৪২ কত?\nউত্তর: ৬৪\n\nপ্রশ্ন: ৪২ + ৪২ কত?\nউত",
+      "hyp": "?\n\nসমাধিক সংকেল হয়েছে।\n\nআপনি এটা উত্তর দেখে আপনি বিশ্যাম জেনে গে",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" with garbled text and never states a numeric result, so it does not match the gold answer ৭৭ (77)."
     },
     {
       "index": 132,
       "question": "২০০ - ১২৫ কত?",
       "gold": "৭৫",
       "category": "arithmetic",
-      "hyp": "২০০০০০০০০০০০০০০০০০০০০০০০০০০০০০০�",
+      "hyp": "৪৩৬\n\nAnswer:\nThe number of students who participated in the event is 436.\n\nThe answer is \\boxed{436}.\nAnswer:\n\n$$\n\\text{The number of students who participated in the event is } 436.\n$$\n\nThe answer is $\\",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 436, but 200 − 125 = 75, so it does not match the gold answer."
     },
     {
       "index": 133,
       "question": "১৩ × ৭ কত?",
       "gold": "৯১",
       "category": "arithmetic",
-      "hyp": "১২১০\n\nপ্রশ্ন: ১২ × ৭ কত?\nউত্তর: ১২৬\n\nপ্রশ্ন: ১২ × ৭ কত?",
+      "hyp": "?\n\nAnswer:\nLet's solve the problem step by step.\n\nFirst, we multiply 13 by 7. \n\n$$\n13 \\times 7 = ?\n$$\n\nTo calculate this multiplication:\n\n- Multiply 10 by 7 to get 70.\n- Then add 3 times 7 to",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is cut off mid-calculation and never states the final result (91), so it does not match the gold answer."
     },
     {
       "index": 134,
       "question": "১৮০ ÷ ৬ কত?",
       "gold": "৩০",
       "category": "arithmetic",
-      "hyp": "২০০০০০০০০০০০০০০০০০০০০০০০০০০০০০০�",
+      "hyp": "?\n\nAnswer:\nLet's solve the problem step by step.\n\nThe given expression is:\n\n$$\n180 \\div 6 = ?\n$$\n\nTo divide, we can simplify it as follows:\n\nFirst, notice that both numbers are divisible by 6. Let's perform the division directly:\n\n$$\n180",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is cut off mid-solution and never states the final answer of 30."
     },
     {
       "index": 135,
       "question": "৯ × ৯ কত?",
       "gold": "৮১",
       "category": "arithmetic",
-      "hyp": "৯২\n\nপ্রশ্ন: ৪ × ৪ কত?\nউত্তর: ১৬\n\nপ্রশ্ন: ২ × ২ কত?\nউত্তর: ৪",
+      "hyp": "?\n\nনিবেদকারী সম্পর্ধ্য এবং উত্তরালয় মধ্যে আছে অস্থি হল।\n\nআপনি এ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" followed by unrelated/garbled text and never states 81 (৮১), so it fails to answer 9 × 9."
     },
     {
       "index": 136,
       "question": "৬৪ ÷ ৮ কত?",
       "gold": "৮",
       "category": "arithmetic",
-      "hyp": "৬৪ ÷ ৮ = 8\n\nপ্রশ্ন: ৪২ ÷ ৪ = ?\nউত্তর: ৪২ ÷ ৪ = ১০\n\nপ্রশ্ন:",
+      "hyp": "?\n\nসমাধিক সংখ্যা এবং অন্য সংখ্যা দেওয়া হল।\n\nউত্তর:\n\n$$\n\\frac{64}{8} =",
       "em": 0,
       "contains": 1,
-      "judge": 1
+      "judge": 0,
+      "judge_reason": "WRONG — The model never states a numeric result; it only reproduces the expression \"64/8 =\" (and \"?\" as its answer), so it does not give the gold answer of 8."
     },
     {
       "index": 137,
       "question": "৪৫ + ৫৫ কত?",
       "gold": "১০০",
       "category": "arithmetic",
-      "hyp": "৪২\n\nপ্রশ্ন: ৪৫ + ৫৫ কত?\nউত্তর: ৪২\n\nপ্রশ্ন: ৪৫ + ৫৫ কত?\nউত",
+      "hyp": "?\n\nসংক্ষিপ্য উত্তরের সাথে এমন বিশদ আছে।\n\nআমি মাধ্যমিক গণিত ও ভাষা �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the sum; instead of \"১০০\" (100) it gives an incomplete, rambling fragment (\"? সংক্ষিপ্য উত্তরের সাথে এমন বিশদ আছে। আমি মাধ্যমিক গণিত ও ভাষা…\"), so it does not match the gold answer."
     },
     {
       "index": 138,
       "question": "১২৩ - ৪৫ কত?",
       "gold": "৭৮",
       "category": "arithmetic",
-      "hyp": "৪৫\n\nপ্রশ্ন: ১২৩ - ৪৫ কত?\nউত্তর: ৪৫\n\nপ্রশ্ন: ১২৩ - ৪৫ ক",
+      "hyp": "?\n\nএটি একটি সমাজের বিষয় প্রসঙ্গ আছে। যা মনে চিত্তজ্ঞান ও অবলાগ �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" followed by garbled/irrelevant text and never states 78 (৭৮), so it does not match the gold answer."
     },
     {
       "index": 139,
       "question": "১০০০ - ১ কত?",
       "gold": "৯৯৯",
       "category": "arithmetic",
-      "hyp": "১০০০\n\nপ্রশ্ন: ১০০০ - ১ কত?\nউত্তর: ১০০০\n\nপ্রশ্ন: ১০০",
+      "hyp": "৪৫০০\n\nAnswer:\nThe number of students is equal to the sum of the numbers from 1 to n, which can be calculated using the formula for the sum of an arithmetic series. The problem states that there are 1000 students, so we need to find the",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 999, but the model gives 4500 (and its explanation rambles about an unrelated student-sum problem), so it does not match."
     },
     {
       "index": 140,
       "question": "১১ × ১১ কত?",
       "gold": "১২১",
       "category": "arithmetic",
-      "hyp": "১১২২\n\nপ্রশ্ন: ৪২ × ৪২ কত?\nউত্তর: ৪২২৪\n\nপ্রশ্ন: ৪২ × ৪",
+      "hyp": "121\n\nAnswer:\nThe product of 11 and 11 is calculated as follows:\n\n$$\n11 \\times 11 = 121\n$$\n\nTherefore, the answer is $\\boxed{121}$.\nAnswer:\n$\\boxed{121}$\nThe product",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 1,
+      "judge_reason": "CORRECT — The model's answer \"121\" is numerically identical to the gold answer \"১২১\" (Bengali numerals for 121), differing only in numeral script."
     },
     {
       "index": 141,
       "question": "১৫ × ৬ কত?",
       "gold": "৯০",
       "category": "arithmetic",
-      "hyp": "২০০\n\nপ্রশ্ন: ৪ × ১০ কত?\nউত্তর: ৪০\n\nপ্রশ্ন: ২ × ১০ কত?\nউত্ত",
+      "hyp": "?\n\nনিচের পাসকে দেখে আমি এটা উত্তর জানবো।\n\n### প্রস্তাবা:\nআজ মানিয়ে �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and provides no value, so it does not match the gold answer of 90 (৯০)."
     },
     {
       "index": 142,
       "question": "৮১ এর বর্গমূল কত?",
       "gold": "৯",
       "category": "arithmetic",
-      "hyp": "২০০০\n\nAnswer:\nThe square root of 81 is 9. So the answer is 9.\n\nAnswer:\nThe square root of 81 is 9.\n\nAnswer:\nThe square root of 81 is 9.\n\nAnswer:\nThe square root of 8",
+      "hyp": "?\n\nসংকেত পাওয়া হবে যদি আপনি সম্ভালিষ্ট উত্তর দেখে অন্য প্রশ্নের",
       "em": 0,
-      "contains": 1,
-      "judge": null
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (no actual value), so it does not state 9, the square root of 81."
     },
     {
       "index": 143,
       "question": "১৪৪ এর বর্গমূল কত?",
       "gold": "১২",
       "category": "arithmetic",
-      "hyp": "১২\n\nAnswer:\nThe square root of 144 is 12.\n\nThe square root of 144 is 12.\n\nThe square root of 144 is 12.\n\nThe square root of 144 is 12.\n\nThe square root of",
+      "hyp": "?\n\nসংকেত সামনে আছে।\n\nআপনি যদি উত্তর দিলেই হবে, তবে আপনি অন্য প্রশ্�",
       "em": 0,
-      "contains": 1,
-      "judge": 1
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model gave no actual answer (just \"?\"), so it does not match the gold answer of 12."
     },
     {
       "index": 144,
       "question": "১০০০ ÷ ৮ কত?",
       "gold": "১২৫",
       "category": "arithmetic",
-      "hyp": "১২৫০\n\nপ্রশ্ন: ১০০০ ÷ ২ কত?\nউত্তর: ৫০০\n\nপ্রশ্ন: ১০০�",
+      "hyp": "?\n\nAnswer:\nLet's solve the problem step by step.\n\nThe question is asking for the result of dividing 1000 by 8. \n\nFirst, we can perform this division directly:\n\n$$\n\\frac{1000}{8} = 125\n$$\n\nSo, the answer",
       "em": 0,
       "contains": 1,
-      "judge": 0
+      "judge": 1,
+      "judge_reason": "CORRECT — The model computes 1000 ÷ 8 = 125, which matches the gold answer ১২৫ (125), despite the response being cut off mid-sentence."
     },
     {
       "index": 145,
       "question": "১ কিলোমিটারে কত মিটার?",
       "gold": "১০০০",
       "category": "arithmetic",
-      "hyp": "এক মিটার হল এক কিলোমিটার কে বিশেষ বিকল্প বলে কিনা। এক মিটার হল",
+      "hyp": "একটি সংখ্যা।\n\nআসলে প্রশ্নটি বাড়ছে, আপনি উত্তর দেওয়া চাইবেন।",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer only says \"a number\" without specifying the value, so it fails to state 1000 meters."
     },
     {
       "index": 146,
       "question": "১ ডজনে কতটি থাকে?",
       "gold": "১২",
       "category": "arithmetic",
-      "hyp": "১ ডজন কতটি থাকে? এটি কিছু করে দেখে বুঝে কিছু করে বুঝে কি�",
+      "hyp": "৪\n\nএই সমস্যা বিষয়ক আবার একটি উত্তর দেওয়া হল। এখন মনে চিন্তা",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 12 (one dozen = 12), but the model answered 4, which does not match."
     },
     {
       "index": 147,
       "question": "১ সপ্তাহে কত দিন?",
       "gold": "৭",
       "category": "arithmetic",
-      "hyp": "সাধারণ সমাধান করুন\n\nউত্তর: ২০০০ দিন\n\nউত্তর: ২০০০ দিন\n\nউত্�",
+      "hyp": "একটি প্রস্তাবা\n\n### উত্তর:\nআমি আনলাট মহাশয়ের জন্য একটি প্রস্তাবা �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 7 days, but the model answer says \"একটি প্রস্তাবা\" (a proposal), which does not convey the number of days in a week."
     },
     {
       "index": 148,
       "question": "৩ বছরে কত মাস?",
       "gold": "৩৬",
       "category": "arithmetic",
-      "hyp": "৩ বছরে কত মাস?\n\nপ্রশ্ন: এক বছর আমার মাস সংখ্যা হল সাত মাস। এক ব",
+      "hyp": "১৪\n\nএটি একটি গুরুত্বয়া অধিকার দেওয়া হল। আমাদের জন্য এই উ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 14 months, but 3 years equals 36 months."
     },
     {
       "index": 149,
       "question": "৩০ দিনে কত ঘণ্টা?",
       "gold": "৭২০",
       "category": "arithmetic",
-      "hyp": "সাধারণ সমাধান করুন\n\nউত্তর: ২০ ঘণ্টা\n\nউত্তর: সাধারণ সমাধান করু",
+      "hyp": "সাধারণ প্রস্থাবনা\n\n### উত্তর:\n\n৩০ দিনে একটি ঘণ্টা হয়।\n\n---\n\n## অবলম্বন",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 720 hours, but the model answered \"one hour\" (and gave a nonsensical/unclear response), which does not match."
     },
     {
       "index": 150,
       "question": "৭ দিনে কত ঘণ্টা?",
       "gold": "১৬৮",
       "category": "arithmetic",
-      "hyp": "এক ঘণ্টা\n\nপ্রশ্ন: এক ঘণ্টা কত মাসে পাওয়া হয়েছে?\nউত্তর: এক মাস",
+      "hyp": "একটি সমাধান প্রদান করো।\n\nসংযুক্ত বলন আছে, যখন মহাশয় জাহান ও",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent/truncated text that never states the number of hours (168), so it does not match the gold answer."
     },
     {
       "index": 151,
       "question": "১ কেজিতে কত গ্রাম?",
       "gold": "১০০০",
       "category": "arithmetic",
-      "hyp": "সাধারণ প্রস্তাব করুন কিন্তু এটি সমাধান করুন।\n\nপ্রশ্ন: একটি কা�",
+      "hyp": "সমস্যা প্রকাশ করুন।\n\nআটি একটি বাজার ওয়েবাইন আছে, যাদের উপর লা�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 1000 grams, but the model answer gives no numeric value (it just says \"state the problem\" plus garbled text), so it fails to answer the question."
     },
     {
       "index": 152,
       "question": "একটি ট্রেন ৬০ কিমি/ঘণ্টা গতিতে ৩ ঘণ্টায় কত দূর যায়?",
       "gold": "১৮০",
       "category": "arithmetic",
-      "hyp": "এটি সমাধান করুন।\n\nউত্তর: ৬০ কিমি/ঘণ্টা এর সমান দূরত্ত্ব এর �",
+      "hyp": "?\n\nসমাধান:\n\nএই প্রশ্নটি সমাধান করব।\n\nপ্রথম জাবার উত্তর হল আছে:\n\"আজ এখা�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incomplete and never states the distance (180 km), so it does not match the gold answer."
     },
     {
       "index": 153,
       "question": "একজন জিনিস ৫০০ টাকায় কিনে ৬০০ টাকায় বিক্রি করেন। লাভ কত?",
       "gold": "১০০",
       "category": "arithmetic",
-      "hyp": "একজন জিনিস ৫০০ টাকায় কিনে ৬০০ টাকায় বিক্রি করেন। লাভ �",
+      "hyp": "প্রমাণ করুন।\n\nসবটা আছে, অথবা মাধ্যমিক গণিত ও বিজ্ঞান প্রশ্ন হল �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the profit of 100; it gives an irrelevant/garbled response instead of the numeric answer."
     },
     {
       "index": 154,
       "question": "একজন জিনিস ৮০০ টাকায় কিনে ৬০০ টাকায় বিক্রি করেন। লোকসান কত?",
       "gold": "২০০",
       "category": "arithmetic",
-      "hyp": "একজন জিনিস ৮০০ টাকায় কিনে ৬০০ টাকায় বিক্রি করেন। লোক",
+      "hyp": "প্রমাণ করুন আবার এটি অপরিধান হয়ে গেছে।\n\nআপনি উত্তর করেন। \n\nউত্ত",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never states the loss of 200 (২০০), so it does not match the gold answer."
     },
     {
       "index": 155,
       "question": "১০০০ টাকার জিনিসে ১০% ছাড় দিলে দাম কত হয়?",
       "gold": "৯০০",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন\n\nউত্তর: ১০০০ টাকার ১০% ছাড় দিলে দাম হবে ১�",
+      "hyp": "?\n\nআমি এটা প্রস্তাবন করি আপনি অবলોকાર વિચારની ઉत्तर કરવા જ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the discounted price (900); it only outputs a garbled/meta remark instead of the numeric answer."
     },
     {
       "index": 156,
       "question": "৫ জন লোক ১০ দিনে একটি কাজ করে। ১০ জন লোক একই কাজ কত দিনে করবে?",
       "gold": "৫",
       "category": "arithmetic",
-      "hyp": "১০ জন লোক একই কাজ করে। একই কাজ করে। একই কাজ করে। একই কাজ করে",
+      "hyp": "৪৩\n\nAnswer:\nThe answer is \\boxed{43}\n\n### Explanation:\n\nLet’s denote the number of days required for $ n $ people to complete a task as $ D $. \n\nGiven that 10 people can do it in 10 days, we set up the equation:\n\n$$",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 5 days (inverse proportion: 5×10/10 = 5), but the model answered 43, which does not match."
     },
     {
       "index": 157,
       "question": "এক বর্গক্ষেত্রের বাহু ৫ সেমি। ক্ষেত্রফল কত?",
       "gold": "২৫",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন।\n\nপ্রশ্ন: এক বর্গক্ষেত্রের বাহু ৫ সেমি। ক্ষেত্রফল",
+      "hyp": "?\n\nনিচের প্রদত্ত জামা আছে।\n\nসংখ্যা ও বহুজয়ান অধ্যাধিকারী উপাদা�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (no actual value given), so it does not state the correct area of 25 sq cm."
     },
     {
       "index": 158,
       "question": "এক বর্গক্ষেত্রের বাহু ৫ সেমি। পরিসীমা কত?",
       "gold": "২০",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন।\n\nউত্তর: ২০ সেমি।\n\nপ্রশ্ন: এক বর্গক্ষেত্রের বাহু",
+      "hyp": "?\n\nসংযোজন করুন\n\nএটি আলোচনা ও উত্তর দেওয়া যদি থাকে, তবে অন্যান",
       "em": 0,
-      "contains": 1,
-      "judge": 1
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer contains no actual numeric response (just garbled placeholder text), so it does not state the perimeter of 20 cm."
     },
     {
       "index": 159,
       "question": "এক আয়তক্ষেত্রের দৈর্ঘ্য ৮ মিটার, প্রস্থ ৫ মিটার। ক্ষেত্রফল কত?",
       "gold": "৪০",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন।\n\nউত্তর: ৮ মিটার এর দৈর্ঘ এবং প্রস্থ এর সমান কেন",
+      "hyp": "?\n\nনির্বাচন সম্পর্ধ্য ও উত্তর সম্পর্ধ্য অবধান হওয়া প্রয়োজন না",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and provides no value, so it does not state the correct area of 40 square meters."
     },
     {
       "index": 160,
       "question": "এক আয়তক্ষেত্রের দৈর্ঘ্য ১০ মিটার, প্রস্থ ৪ মিটার। পরিসীমা কত?",
       "gold": "২৮",
       "category": "arithmetic",
-      "hyp": "একটি আয়তক্ষেত্রের দৈর্ঘ্য ১০ মিটার, প্রস্থ ৪ মিটার। পরিস�",
+      "hyp": "?\n\nনির্বাচন করুন\n\nউত্তর:\n\n### উত্তর:\nএকটি আয়তক্ষেত্রের দৈর্ঘ = 10 मीटर",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is truncated/incomplete, only restating the length (10 m) without computing the perimeter of 28 meters."
     },
     {
       "index": 161,
       "question": "একজনের বয়স ৪০, পুত্রের বয়স ১০। কত বছর পর বাপ-পুত্রের বয়সের অনুপাত ৩:১ হবে?",
       "gold": "৫",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন\n\nউত্তর: ৪০ বছর পর বাপের বয়স হবে ৪০ + ৪০ = ১�",
+      "hyp": "?\nআমি সহজ মধ্যে আমার উত্তরটা জানি না।\n\nএই প্রশ্নে আমি চালিত করি।\nAnswer",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model never states a numeric answer (it says it doesn't know), so it fails to give the gold answer of 5 years."
     },
     {
       "index": 162,
       "question": "এক প্লেটে ১২টি লিচু ছিল। ৫টি খাওয়া হলে বাকি কত?",
       "gold": "৭",
       "category": "arithmetic",
-      "hyp": "একটি প্লেটে ১২টি লিচু ছিল। ৫টি খাওয়া হলে বাকি কত?\nউত্তর: �",
+      "hyp": "?\n\nআমি আছি সবচেয়ে জন্য মজাইয়া দিন।\n\nএখন আমি অস্থিত হওয়া পরে উ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent filler text and never states the number 7 (or any answer), so it does not match the gold answer."
     },
     {
       "index": 163,
       "question": "১০০০ টাকা ২০ জনের মধ্যে সমান ভাগ করলে প্রত্যেকে কত পায়?",
       "gold": "৫০",
       "category": "arithmetic",
-      "hyp": "সমান ভাগ করলে প্রত্যেকে টাকা ২০ টাকা এর সমান ভাগ করলে প্রত্যে",
+      "hyp": "?\n\nসমাবেশিক এবং অন্যান্য আয়োজক ও উপায়ের সমাধান করুন।\n\nউত্তর:",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and provides no value, so it fails to state the correct answer of 50 taka per person."
     },
     {
       "index": 164,
       "question": "১০০০ টাকার ১০% কত?",
       "gold": "১০০",
       "category": "arithmetic",
-      "hyp": "এটি একটি সমান স্থানে বাজার করে দেখাই।\n\nপ্রশ্ন: একটি সমান স্থানে �",
+      "hyp": "?\n\nAnswer:\nThe question is asking how much money would be earned if you invest a total of 10,000 rupees at an interest rate of 10%. The answer should be calculated using the formula for simple interest.\n\nSimple Interest (I) = Principal Amount (P) × Rate (R",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer misreads the question (uses 10,000 instead of 1,000), discusses simple interest, and never states the correct value of 100."
     },
     {
       "index": 165,
       "question": "৫০০ টাকার ১০% কত?",
       "gold": "৫০",
       "category": "arithmetic",
-      "hyp": "এটি একটি সমান স্থানে বাজার করে দেখাই।\n\nপ্রশ্ন: একটি সমান স্থানে �",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the amount of money after applying a 10% discount on an initial amount of Rs.500.\n\nTo calculate this, we first find what 10% of Rs.500 is:\n\n10% of 500 = (10/",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 0,
+      "judge_reason": "WRONG — The response is truncated and never states the final value; it also misframes the question as a discount (implying 450) rather than computing 10% of 500 = 50."
     },
     {
       "index": 166,
       "question": "২০০ এর ২৫% কত?",
       "gold": "৫০",
       "category": "arithmetic",
-      "hyp": "২০০ এর ২৫% কত?\n\nউত্তর: ২৫ এর সমান কিংবার একটি সমান সংখ্যা",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the value of 25% of 200. To solve this, we can calculate it by multiplying 200 by 25%, which is equivalent to dividing 200 by 100 and then multiplying by 25.\n\nFirst,",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is just \"?\" (an incomplete/truncated answer that never states 50), so it does not match the gold answer."
     },
     {
       "index": 167,
       "question": "৩৫০ এর ২০% কত?",
       "gold": "৭০",
       "category": "arithmetic",
-      "hyp": "২০০০\n\nপ্রশ্ন: ২০% কত?\nউত্তর: ২০০০\n\nপ্রশ্ন: ২০% কত?\nউত্ত",
+      "hyp": "?\n\nAnswer:\nLet's solve the problem step by step.\n\nThe question is asking for 20% of 350. To find this, we can calculate:\n\n$$\n\\text{Percentage} = \\frac{\\text{Part}}{\\text{Whole}} \\times 100\n$$",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states a final result (it only shows an incomplete setup/formula), so it does not provide the gold answer of 70."
     },
     {
       "index": 168,
       "question": "৪০০ এর ১৫% কত?",
       "gold": "৬০",
       "category": "arithmetic",
-      "hyp": "সমাধান: প্রস্তাবা করুন একটি সমাধান করুন যে এটি সমাধান করে প্র",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the value of 400 multiplied by 15%, which can be calculated as follows:\n\nFirst, convert the percentage to a decimal. To do this, divide the percentage by 100.\n\nSo, 15% = 15/100",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response only sets up the calculation (converting 15% to 15/100) and never states the final result, so it fails to give the correct answer of 60."
     },
     {
       "index": 169,
       "question": "২৫০ এর ৩০% কত?",
       "gold": "৭৫",
       "category": "arithmetic",
-      "hyp": "২৫০ এর ৩০% কত?\n\nউত্তর: ২৫০ এর ৩০% কত?\n\nউত্তর: ২৫০ এর �",
+      "hyp": "?\n\nAnswer:\nLet's calculate the value of 30% of 250.\n\nFirst, we know that 1% is equal to 2.5 (since 250 divided by 100 equals 2.5).\n\nSo, for 30%, it would be:\n\n3",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is truncated/incomplete, ending at \"3\" without stating the final answer of 75."
     },
     {
       "index": 170,
       "question": "১৬ এর ১২.৫% কত?",
       "gold": "২",
       "category": "arithmetic",
-      "hyp": "সমাধান: প্রস্তাবা করুন যে এটি সমাধান করুন।\n\nসমাধান: এটি সমাধান",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the value of 16.5% of 12, which can be calculated as follows:\n\nFirst, convert the percentage to a decimal by dividing by 100.\n\nSo, 16.5% = 0.165\n\nNext, multiply",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 0,
+      "judge_reason": "WRONG — The model misread the question as \"16.5% of 12\" instead of \"12.5% of 16,\" and its response is cut off without ever stating the final value of 2."
     },
     {
       "index": 171,
       "question": "একটি সংখ্যার ৫০% = ৪০ হলে সংখ্যাটি কত?",
       "gold": "৮০",
       "category": "arithmetic",
-      "hyp": "সংখ্যাটি কত হলে একটি সংখ্যার ৫০% = ৪০ হলে সংখ্যাটি কত?\n\nউত্�",
+      "hyp": "?\n\nসমাধান:\n\nএই বিষয়ে আমার উত্তর হবে সংখ্যা থেকে অনুপাত ও গোল্ড �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is truncated/garbled and never states the number 80, so it provides no correct answer."
     },
     {
       "index": 172,
       "question": "একটি সংখ্যার ৩/৪ অংশ = ৬০ হলে সংখ্যাটি কত?",
       "gold": "৮০",
       "category": "arithmetic",
-      "hyp": "সংখ্যাটি কত হলে একটি সংখ্যার ৩/৪ অংশ = ৬০ হলে সংখ্যাটি ক",
+      "hyp": "?\nআমি আছি মহিলা জনজীবন ওয়েবসাইด প্রণালী গুরু। এই প্রশ্ন উত্�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never states the answer 80 (it doesn't solve 3/4 × x = 60)."
     },
     {
       "index": 173,
       "question": "১৫ + ২৭ + ৮ কত?",
       "gold": "৫০",
       "category": "arithmetic",
-      "hyp": "সমাধান: ক্ষেত্রের সমান সংখ্যা সমান সংখ্যা সমান সংখ্যা সমান স",
+      "hyp": "?\n\nসমাসঃ\n\nএটি একটি প্রয়োজনী বা অনুবেদিত গণিত প্রস্থান। আমাদের",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" with no numeric response, so it does not state ৫০ (50), the correct sum of 15 + 27 + 8."
     },
     {
       "index": 174,
       "question": "১০১ + ১৯৯ কত?",
       "gold": "৩০০",
       "category": "arithmetic",
-      "hyp": "২০০\n\nAnswer:\nThe sum of 101 and 199 is 200. So the answer is 200.\nAnswer:\n200\n\n১০১ + ১৯৯ = ২০�",
+      "hyp": "?\n\nAnswer:\nThe sum of 101 and 199 is 300.\n\nSo, the answer is 300.\nAnswer:\n\n$$\n\\boxed{300}\n$$\n\n### Explanation:\n- $101 + 199 = (100 +",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 1,
+      "judge_reason": "CORRECT — The model gives 300, matching the gold answer (101 + 199 = 300); the truncated explanation does not change the final value."
     },
     {
       "index": 175,
       "question": "৯৯৯ - ৪৫৬ কত?",
       "gold": "৫৪৩",
       "category": "arithmetic",
-      "hyp": "২৪২\n\nপ্রশ্ন: ২৪২ কত?\nউত্তর: ২৪২\n\nপ্রশ্ন: ২৪২ কত?\nউত্তর:",
+      "hyp": "?\n\nএটি একটি সমাধিক হলেও আছে।\n\nআসুন, এটি একটি সমাধিক হলেও আছে।\nবা উ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states 543; it outputs \"?\" followed by incoherent filler text, so it fails to provide the correct result."
     },
     {
       "index": 176,
       "question": "৪৫ × ২ কত?",
       "gold": "৯০",
       "category": "arithmetic",
-      "hyp": "৪২\n\nপ্রশ্ন: ৪৫ × ২ কত?\nউত্তর: ৪২\n\nপ্রশ্ন: ৪৫ × ২ কত?\nউত্তর:",
+      "hyp": "?\n\nসমাধিক সংকেল হয়েছে।\n\nআপনি এটা উত্তর দেখে আপনি বিশ্যাম জেনে গে",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (no actual value given), so it does not state 90 (৯০), the correct product of 45 × 2."
     },
     {
       "index": 177,
       "question": "২ টাকার ৫০টি মুদ্রার মোট মূল্য কত?",
       "gold": "১০০",
       "category": "arithmetic",
-      "hyp": "২০০০০০০০০০০০০০০০০০০০০০০০০০০০০০০�",
+      "hyp": "?\n\nআমি একটি প্রস্তাবা করি।\n\nবিষয়ে আমি সম্প্রসারণ করি।\nএই প্রস্তাব",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent/irrelevant text (\"I make a proposal... I expand on the matter\") and never states the total value of 100 taka, so it does not match the gold answer."
     },
     {
       "index": 178,
       "question": "এক গাড়ি ৫০ কিমি/ঘণ্টা গতিতে ২.৫ ঘণ্টায় কত দূর যায়?",
       "gold": "১২৫",
       "category": "arithmetic",
-      "hyp": "এটি কিমি/ঘণ্টা একটি গাড়ি যায় কিন্তু এটি একটি গাড়ি যায়",
+      "hyp": "?\n\nসমাধান:\n\nএটি সময়ের প্রবলতা বা অপরিবর্ণতা থেকে আগ্রহ হওয়া চাই।",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (no actual value given), so it does not state the correct distance of 125 km."
     },
     {
       "index": 179,
       "question": "এক গাড়ি ৮০ কিমি/ঘণ্টা গতিতে ২ ঘণ্টায় কত দূর যায়?",
       "gold": "১৬০",
       "category": "arithmetic",
-      "hyp": "এটি কিমি/ঘণ্টা একটি গাড়ি যায় যার দূরত্তিক সম্পর্কে একটি গ",
+      "hyp": "?\n\nসমাধান:\n\nএটি সময়ের প্রবল বা অন্যান্য চর্যা হওয়া জন্য আছে।\n\nআমা�",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (garbled/incomplete text) and never states the distance of 160 km, so it does not match the gold answer."
     },
     {
       "index": 180,
       "question": "এক ট্রেন ৩০০ কিমি ৫ ঘণ্টায় যায়। গতি কত?",
       "gold": "৬০",
       "category": "arithmetic",
-      "hyp": "১২০০ কিমি\n\nপ্রশ্ন: এক ট্রেন ৪০০ কিমি ৪ ঘণ্টায় যায়। গ",
+      "hyp": "?\n\nAnswer:\nThe train travels at a speed of 300 km/h.\n\nSo, the answer is 300 km/h.\nAnswer:\n\nThe train's speed is 300 kilometers per hour. Therefore, the answer is 300 km/h. \n\nAnswer:\n300 km/h",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 60 km/h (300 km ÷ 5 h), but the model answered 300 km/h, which is the distance, not the speed."
     },
     {
       "index": 181,
       "question": "এক ট্রেন ৯০ কিমি ১.৫ ঘণ্টায় যায়। গতি কত?",
       "gold": "৬০",
       "category": "arithmetic",
-      "hyp": "১২০ কিমি/জন্য\n\nপ্রশ্ন: এক ট্রেন ৪০ কিমি/জন্য যায় এক ট্রেন",
+      "hyp": "?\n\nআমি আছি সবচেয়ে বড় প্রস্তাবা করি অথবা উত্তরটি জানলে হাঁ খাল�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never states the speed of 60 km/h, so it does not match the gold answer."
     },
     {
       "index": 182,
       "question": "৩টি পেন্সিলের দাম ৬০ টাকা। ১টির দাম কত?",
       "gold": "২০",
       "category": "arithmetic",
-      "hyp": "২০ টাকা\n\nপ্রশ্ন: একটি পেন্সিলের দাম কত টাকা হলো যে তার পরিবর্�",
+      "hyp": "?\n\nআমি একটি প্রস্তাব করি যেখানে আমি একটি প্রশ্ন জানি, অথবা একটি উত",
       "em": 0,
-      "contains": 1,
-      "judge": 1
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the price (20); it's a truncated, non-answering fragment instead of the correct value."
     },
     {
       "index": 183,
       "question": "১টি কলমের দাম ২০ টাকা। ৫টির দাম কত?",
       "gold": "১০০",
       "category": "arithmetic",
-      "hyp": "২০ টাকা\n\nপ্রশ্ন: ২টি কলমের দাম ২০ টাকা। ৪টির দাম কত?\nউত্তর:",
+      "hyp": "?\n\nআপনি একটি প্রস্তাবিত সংখ্যা আছে, অথবা এটি উত্থাইয়ে জাহান চাল",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled and never states a number, so it fails to give the correct answer of 100."
     },
     {
       "index": 184,
       "question": "এক ঝুড়িতে ২৫টি আম ছিল। ৭টি পচা হলে ভালো বাকি কত?",
       "gold": "১৮",
       "category": "arithmetic",
-      "hyp": "একটি ঝুড়িতে ২৫টি আম ছিল। ৭টি পচা হলে ভালো বাকি কত?\nউত্তর:",
+      "hyp": "?\n\nসব সম্মান দেখুন।\n\nআমি জানি যে এই চারণে একজন খুব গভীর অবস্থা হ",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled/incomplete and never states the number 18, so it does not match the gold answer."
     },
     {
       "index": 185,
       "question": "২৪০ টাকা ৪ শিশুর মধ্যে সমান ভাগ করলে প্রত্যেকে কত পায়?",
       "gold": "৬০",
       "category": "arithmetic",
-      "hyp": "সমান ভাগ করলে প্রত্যেকে টাকা ৪০০ টাকা কেন্দ্রে পায়।\n\nপ্রশ্ন",
+      "hyp": "?\n\nসমাধান:\n\nনির্বাচন করো।\n\nবাংলা অঙ্গীয় সংখ্যা এবং আছে কিছুটা �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled/incomplete and never states the correct value of 60 taka per child."
     },
     {
       "index": 186,
       "question": "এক শ্রমিক দিনে ৮ ঘণ্টা কাজ করেন। ৫ দিনে কত ঘণ্টা?",
       "gold": "৪০",
       "category": "arithmetic",
-      "hyp": "এক শ্রমিক দিনে ৮ ঘণ্টা কাজ করেন। ৫ দিনে কত ঘণ্টা করেন?\n\nউত্তর:",
+      "hyp": "?\nএটি সংযোজন পদ্ধতি বা উত্তর প্রস্থান করে যাওয়া অবলীক আইডিও �",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the numeric result (40); it is a garbled fragment about addition/elimination rather than the correct answer."
     },
     {
       "index": 187,
       "question": "একজন দিনে ৮ ঘণ্টা ঘুমায়। ৩০ দিনে কত ঘণ্টা?",
       "gold": "২৪০",
       "category": "arithmetic",
-      "hyp": "একজন দিনে ৮ ঘণ্টা ঘুমায়। ৩০ দিনে কত ঘণ্টা ঘুমায়?\n\nউত্তর:",
+      "hyp": "?\n\nসমবেদন প্রয়োগ করো\n\nAnswer:\nLet's solve this problem step by step.\n\nThe person works for 8 hours per day. Over 30 days, the total number of hours they work is:\n\n$$\n8 \\text",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is truncated mid-calculation (it stops at \"8 \\text\") and never states the final answer of 240 hours; it also misreads the problem as working hours rather than sleeping hours."
     },
     {
       "index": 188,
       "question": "১০, ২০, ৩০ এর গড় কত?",
       "gold": "২০",
       "category": "arithmetic",
-      "hyp": "১০, ২০, ৩০ এর গড় কত?\n\nউত্তর: ২০\n\nপ্রশ্ন: একটি সমান স্থান",
+      "hyp": "?\n\nসমাসিক প্রকাশের বাজনা হল যদি আপনি মুছে চালান।\n\nআপনি অবজয়ে উপর",
       "em": 0,
-      "contains": 1,
-      "judge": null
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" plus unrelated garbled text; it never states the average ২০ (20), so it does not match the gold answer."
     },
     {
       "index": 189,
       "question": "৫টি সংখ্যার গড় ১২ হলে যোগফল কত?",
       "gold": "৬০",
       "category": "arithmetic",
-      "hyp": "সংখ্যা গুলির যোগফল কত হলে তার গড় সংখ্যা হলে তার সংখ্যা ক",
+      "hyp": "?\n\nসমাধিক প্রকাশ করা চাই।\n\n## এই প্রশ্নে উত্তর দেওযঁ জানাও?\n\n### বাংলা �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (no actual value given), so it fails to state the sum of 60."
     },
     {
       "index": 190,
       "question": "৩ থেকে শুরু ৭টি ক্রমিক সংখ্যার যোগফল কত?",
       "gold": "৪২",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন\n\nউত্তর: ২৪\n\nপ্রশ্ন: একটি সমান সংখ্যার সমান সংখ্য",
+      "hyp": "?\n\nআপনি এই প্রসঙ্গে আপনি বিচার করবেন।\n\n**প্রস্তাবা:**  \n\"১, ২, ৩, ৪,",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (with a truncated listing \"1, 2, 3, 4,\") and never states the sum 42, so it does not match the gold answer."
     },
     {
       "index": 191,
       "question": "২০০ টাকা থেকে ২৫০ টাকায় উন্নীত হলে শতকরা বৃদ্ধি কত?",
       "gold": "২৫",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন\n\n### প্রস্তাবা:\n\n২০০ টাকা থেকে ২৫০ টাকায় উন্নী",
+      "hyp": "?\n\nসমাস্পণিক আবার এটি মাইক্স অথবা জাগালে চার টাকা।\n\nআজ সমাস্পণিক আব",
       "em": 0,
-      "contains": 1,
-      "judge": null
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent filler text and never states the percentage increase (25%), so it does not match the gold answer."
     },
     {
       "index": 192,
       "question": "১০০০ টাকার ১০% মুনাফা ২ বছরে কত (সরল মুনাফা)?",
       "gold": "২০০",
       "category": "arithmetic",
-      "hyp": "সরল মুনাফা কি কিছু টাকা কি কিছু টাকা কি কিছু টাকা কি কিছু �",
+      "hyp": "?\n\nAnswer:\n\n$$\n\\text{মূলধারণ} = \\frac{\\text{বিল}}{1 + \\frac{50}{100}} = \\frac{10000}{1.5}\n$$\n\n$$\n= 6666",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer computes 10000/1.5 ≈ 6666 (an unrelated principal calculation) instead of the simple interest of 200 (1000 × 10% × 2), so it does not match the gold answer."
     },
     {
       "index": 193,
       "question": "কূপ A ৩ ঘণ্টায় ভরে, কূপ B ৬ ঘণ্টায় ভরে। দুটি একসাথে কত ঘণ্টায় ভরবে?",
       "gold": "২",
       "category": "arithmetic",
-      "hyp": "কূপ A এর সমান ঘণ্টায় ভরে কূপ B এর সমান ঘণ্টায় ভরে। কিন্তু �",
+      "hyp": "?\n\nআমি আছিল প্রথম স্থানে অন্যদের মধ্যে হলেন।\n\nএখন আমি জাগাইয়া চাল",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent/irrelevant text that never states the answer (2 hours), so it does not match the gold answer."
     },
     {
       "index": 194,
       "question": "২.৫ কেজিতে কত গ্রাম?",
       "gold": "২৫০০",
       "category": "arithmetic",
-      "hyp": "কৃত করে বাংলা প্রাথমিক শিক্ষা বিষয়ে প্রশ্ন সমাধান করুন।\n\nউত্�",
+      "hyp": "?\n\nআমি এটা প্রস্টন বলব।\n\nএই সংক্ষিপ্ত উত্তর আমাদের জন্য অপরিধান কর",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is garbled/non-committal text that never states the value 2500 grams, so it does not match the gold answer."
     },
     {
       "index": 195,
       "question": "১৩ এর বর্গ কত?",
       "gold": "১৬৯",
       "category": "arithmetic",
-      "hyp": "১২৯\n\nপ্রশ্ন: ১২ এর বর্গ কত?\nউত্তর: ১৪\n\nপ্রশ্ন: ১৪ এর বর্গ",
+      "hyp": "৪৯\n\nAnswer:\nThe square of 13 is 169. Therefore, the answer is 169.\n\nAnswer:\n\\boxed{169}\nAnswer:\n\n$$\n\\boxed{169}\n$$\n\n### Explanation:\nThe question asks for the square of 1",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 49 (which is 7²), but the square of 13 is 169."
     },
     {
       "index": 196,
       "question": "১৫ এর বর্গ কত?",
       "gold": "২২৫",
       "category": "arithmetic",
-      "hyp": "১৪০\n\nপ্রশ্ন: ১৪ এর বর্গ কত?\nউত্তর: ১৬০\n\nপ্রশ্ন: ১২ এর বর",
+      "hyp": "৪০\n\nAnswer:\nThe square of 15 is 225. Therefore, the answer should be 225.\n\nBut wait, let me check again to make sure I didn't mix up the numbers. Yes, 15 squared is indeed 225. So the",
       "em": 0,
-      "contains": 0,
-      "judge": null
+      "contains": 1,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 40, but 15² = 225, so it does not match the gold answer."
     },
     {
       "index": 197,
       "question": "২০ এর বর্গ কত?",
       "gold": "৪০০",
       "category": "arithmetic",
-      "hyp": "২০\n\nপ্রশ্ন: ২০ এর বর্গ কত?\nউত্তর: ২০\n\nপ্রশ্ন: ২০ এর বর্গ ক",
+      "hyp": "৪৯\n\nAnswer:\nThe square of 20 is 400. So the answer is 400.\n\nAnswer:\n\\boxed{400}\nAnswer:\n\n$$\n\\boxed{400}\n$$\n\nThe square of 20 is 400.\nAnswer",
       "em": 0,
-      "contains": 0,
-      "judge": null
+      "contains": 1,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 49, but the square of 20 is 400."
     },
     {
       "index": 198,
       "question": "৫০ + ৫০ কত?",
       "gold": "১০০",
       "category": "arithmetic",
-      "hyp": "১০০\n\nপ্রশ্ন: ৪০ + ৪০ কত?\nউত্তর: ৮০\n\nপ্রশ্ন: ৪০ + ৪০ + ৪",
+      "hyp": "১০০\n\nAnswer:\nThe sum of 50 and 50 is 100. So the answer is 100.\n\nAnswer:\n$$\n\\boxed{100}\n$$\n\n### Explanation:\n\n- $ 50 + 50 = 10",
       "em": 0,
       "contains": 1,
-      "judge": null
+      "judge": 1,
+      "judge_reason": "CORRECT — The model's final answer is 100, matching the gold answer ১০০ (100); the truncated \"10\" in the explanation is a formatting artifact, not a different answer."
     },
     {
       "index": 199,
       "question": "১০০ + ১০০ কত?",
       "gold": "২০০",
       "category": "arithmetic",
-      "hyp": "২০০\n\nপ্রশ্ন: ১০০ + ১০০ কত?\nউত্তর: ২০০\n\nপ্রশ্ন: ১০০ +",
+      "hyp": "৪০০\n\nAnswer:\nThe sum of 100 and 100 is 200. Therefore, the answer should be 400.\n\nThe correct answer is $\\boxed{400}$.\nAnswer:\n\n$$\n\\boxed{400}\n$$",
       "em": 0,
       "contains": 1,
-      "judge": 1
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 200, but the model's final answer is 400, which does not match."
     },
     {
       "index": 200,
       "question": "৭ × ৮ কত?",
       "gold": "৫৬",
       "category": "arithmetic",
-      "hyp": "৬৪\n\nপ্রশ্ন: ৪ × ১২ কত?\nউত্তর: ৪৮\n\nপ্রশ্ন: ২ × ১০ কত?\nউত্তর:",
+      "hyp": "?\n\nAnswer:\nThe product of 7 and 8 is calculated by multiplying the two numbers together. So, 7 multiplied by 8 equals 56.\n\nTherefore, the answer is 56.\nAnswer:\n\n$$\n\\boxed{56}\n$$\n\nThe result of $7 \\times 8$",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 1,
+      "judge_reason": "CORRECT — The model answer gives 56, which matches the gold answer ৫৬ (56) for 7 × 8."
     },
     {
       "index": 201,
       "question": "৬ × ৭ কত?",
       "gold": "৪২",
       "category": "arithmetic",
-      "hyp": "৪২\n\nপ্রশ্ন: ৪ × ৭ কত?\nউত্তর: ২৮\n\nপ্রশ্ন: ৪ × ৭ × ৭ কত?\nউত্তর:",
+      "hyp": "?\n\nAnswer:\nThe product of 6 and 7 is calculated as follows:\n\n$$\n6 \\times 7 = 42\n$$\n\nSo, the answer is $\\boxed{42}$.\nAnswer:\n\\boxed{42}\n\n### Explanation:\n\nTo find $6 \\times 7$, we multiply",
       "em": 0,
       "contains": 1,
-      "judge": 0
+      "judge": 1,
+      "judge_reason": "CORRECT — The model gives 42, which matches the gold answer ৪২ (42)."
     },
     {
       "index": 202,
       "question": "৮ × ৮ কত?",
       "gold": "৬৪",
       "category": "arithmetic",
-      "hyp": "৬৪\n\nপ্রশ্ন: ৪ × ৪ কত?\nউত্তর: ১৬\n\nপ্রশ্ন: ২ × ২ কত?\nউত্তর: ৪",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the product of 8 and 8. To solve this, we multiply 8 by itself.\n\n$$\n8 \\times 8 = 64\n$$\n\nSo, the answer is 64.\n### Final Answer\n$ \\boxed{64} $\n###",
       "em": 0,
       "contains": 1,
-      "judge": null
+      "judge": 1,
+      "judge_reason": "CORRECT — The model answer gives 64, which matches the gold answer ৬৪ (64)."
     },
     {
       "index": 203,
       "question": "৯ × ৭ কত?",
       "gold": "৬৩",
       "category": "arithmetic",
-      "hyp": "৪২\n\nপ্রশ্ন: ৪ × ৭ কত?\nউত্তর: ২৮\n\nপ্রশ্ন: ৪ × ৪ কত?\nউত্তর: ১�",
+      "hyp": "?\n\nAnswer:\nThe product of 9 and 7 is calculated as follows:\n\n$$\n9 \\times 7 = 63\n$$\n\nSo, the answer is $63$.\n\n**Final Answer:** 63\n</s>\n\n### Explanation:\n- Multiply 9 by 7.\n- The",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 1,
+      "judge_reason": "CORRECT — The model gives 63, matching the gold answer (the trailing text is just truncated, but the final answer is right)."
     },
     {
       "index": 204,
       "question": "১২০ ÷ ১০ কত?",
       "gold": "১২",
       "category": "arithmetic",
-      "hyp": "১২০ ÷ ১০ = ১২\n\n### প্রশ্ন: ২০০ ÷ ২০ কত?\nউত্তর: ২০\n\n### প্�",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the result of dividing 120 by 10. Let's calculate that.\n\nFirst, divide both numbers by 10 to simplify:\n\n120 ÷ 10 = 12\n\nSo, the answer should be 12.\nThe result of",
       "em": 0,
       "contains": 1,
-      "judge": null
+      "judge": 1,
+      "judge_reason": "CORRECT — The model computes 120 ÷ 10 = 12, which matches the gold answer ১২ (12), despite the truncated ending."
     },
     {
       "index": 205,
       "question": "২৪০ ÷ ৬ কত?",
       "gold": "৪০",
       "category": "arithmetic",
-      "hyp": "৪০০\n\nAnswer:\nThe result of 240 divided by 6 is 40. Therefore, the answer is 400.\n\nThe answer is 400.\nThe answer is 400.\nThe answer is 400.\nThe answer is",
+      "hyp": "?\n\nসমাধিক সংখ্যা এবং অন্য মধ্যে আছে।\n\nএটি গুণফactor ও ভাজক হল সমাধিক",
       "em": 0,
-      "contains": 1,
-      "judge": 0
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent and never states the quotient 40 (it only mentions vague terms like \"factors and divisors\"), so it does not match the gold answer."
     },
     {
       "index": 206,
       "question": "৩৬০ ÷ ১২ কত?",
       "gold": "৩০",
       "category": "arithmetic",
-      "hyp": "২২.৫০\n\nAnswer:\nThe result of 360 divided by 12 is 22.50. So the answer is 22.50.\nAnswer:\n22.50\n\nThe result of 360 divided by 12",
+      "hyp": "?\n\nAnswer:\nLet's solve the problem step by step.\n\nFirst, we need to divide 360 by 12. \n\n$$\n\\frac{360}{12} = 30\n$$\n\nSo, the result is 30.\nThe answer is \\boxed{30",
       "em": 0,
-      "contains": 0,
-      "judge": null
+      "contains": 1,
+      "judge": 1,
+      "judge_reason": "CORRECT — The model computes 360 ÷ 12 = 30, which matches the gold answer (৩০ = 30)."
     },
     {
       "index": 207,
       "question": "৪৮ + ৩২ কত?",
       "gold": "৮০",
       "category": "arithmetic",
-      "hyp": "৪৮ + ৩২ = ৪২ + ৪৮ = ১১০\n\nউত্তর: ৪২ + ৪৮ = ১১০\n\nউত্তর:",
+      "hyp": "?\n\nসমাধিক সংকেল হয়েছে।\n\nআপনি এটা উত্তর দেখে আপনি বিশ্যাম জেনে গে",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" with no numeric value, so it never states 80 (৮০); the rest is garbled filler rather than an answer."
     },
     {
       "index": 208,
       "question": "১৫০ + ১৫০ কত?",
       "gold": "৩০০",
       "category": "arithmetic",
-      "hyp": "২০০\n\nপ্রশ্ন: ১৫০ + ১৫০ কত?\nউত্তর: ২০০\n\nপ্রশ্ন: ১৫০ +",
+      "hyp": "?\n\nনিবদ্য প্রসাম্ভা একটি সমবে� হয়।\n\nআজ আমি অফিসার হলো। আমি জাই ট",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/irrelevant text that never states the sum; it does not give ৩০০ (300), the gold answer."
     },
     {
       "index": 209,
       "question": "৯০ - ৪৫ কত?",
       "gold": "৪৫",
       "category": "arithmetic",
-      "hyp": "৪৫\n\nপ্রশ্ন: ২০০০ কত?\nউত্তর: ২০০০\n\nপ্রশ্ন: ২০০০০ কত?",
+      "hyp": "?\n\nএটি একটি সমাধিক বা মধ্যয়েন গুণান্ত আছে।\n\nআসলে এই প্রশ্ন হল এক",
       "em": 0,
-      "contains": 1,
-      "judge": 0
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states a numeric result; it only outputs \"?\" followed by incoherent text, so it does not match the gold answer of ৪৫ (45)."
     },
     {
       "index": 210,
       "question": "৮০ - ৩৫ কত?",
       "gold": "৪৫",
       "category": "arithmetic",
-      "hyp": "২০০০০০০০০০০০০০০০০০০০০০০০০০০০০০০�",
+      "hyp": "?\n\nএটি একটি সমাধিক প্রস্থাবনা।\n\nআপনি আপনি এই প্রস্থাবনাটি জাহাঙ্গার",
       "em": 0,
       "contains": 0,
-      "judge": null
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and provides no value, so it does not match the gold answer of 45."
     },
     {
       "index": 211,
       "question": "এক ব্যাগে ৫০টি বল ছিল। ২০টি বিক্রি হলে বাকি কত?",
       "gold": "৩০",
       "category": "arithmetic",
-      "hyp": "২০টি বল ছিল।\n\nপ্রশ্নের সমাধান করুন।\n\nউত্তরালো: ২০টি বল ছিল।",
+      "hyp": "?\nএই প্রসঙ্গে সমাধান করুন।\n\n### উত্তর:\n**৩০**\n\n## আবার প্রশ্ন:\n\nযদি এক ব্�",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 1,
+      "judge_reason": "CORRECT — The model answered \"৩০\" (30), which matches the gold answer of 30 remaining balls (50 − 20 = 30)."
     },
     {
       "index": 212,
       "question": "এক বাক্সে ১০০টি কলম। ৪টি প্যাকে ২৫টি করে রাখা হলে প্যাকেট কতটি?",
       "gold": "৪",
       "category": "arithmetic",
-      "hyp": "একটি বাক্সে ১০০টি কলম। ৪টি প্যাকে ২৫টি করে রাখা হলে প্যাক",
+      "hyp": "?\n\nসংযোজন করুন:\n\nআমি আছি অবস্থান করিলে মাটি ও চার জীব গৃহ উৎপন্�",
       "em": 0,
-      "contains": 1,
-      "judge": null
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and does not state the correct number of packets (৪ / 4)."
     },
     {
       "index": 213,
       "question": "১ দিনে ২৪ ঘণ্টা। ১৫ দিনে কত ঘণ্টা?",
       "gold": "৩৬০",
       "category": "arithmetic",
-      "hyp": "১৫ দিনে কত ঘণ্টা?\n\nপ্রশ্ন: এক দিন কত ঘণ্টা হয়?\n\nউত্তর: ১২ ঘণ্�",
+      "hyp": "?\n\nসমাস্য়া বলেছি এই জন্মধারার উপর আবার অনুক্রম হয়ে গেছে।\n\nআজ শ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states a number; it's garbled/irrelevant text (no \"360\"), so it fails to answer the question."
     },
     {
       "index": 214,
       "question": "২ ঘণ্টায় কত মিনিট?",
       "gold": "১২০",
       "category": "arithmetic",
-      "hyp": "২০০ মিনিট\n\nপ্রশ্ন: এক বার কাজ করে কিনা?\nউত্তর: কিনা\n\nপ্রশ্ন: এক",
+      "hyp": "?\n\nএটি একটি সমস্যা প্রদান করে। আপনি এটি বলেছেন, অথবা এটি উত্তর দেয",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" (no numeric answer), so it does not state 120 minutes."
     },
     {
       "index": 215,
       "question": "৩ ঘণ্টায় কত সেকেন্ড?",
       "gold": "১০৮০০",
       "category": "arithmetic",
-      "hyp": "১২০০ সেকেন্ড\n\nপ্রশ্ন: একটি সাম্প্র্ক্ট কাজ করে সে কাজ করে সে",
+      "hyp": "?\nআমি এটা প্রস্তাবিত উত্তর দেওয়া হবে।\n\nপ্রশ্ন: আমি মাথার চালান খ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is a placeholder/non-answer (\"? I will give this proposed answer\") rather than the required value 10800 seconds."
     },
     {
       "index": 216,
       "question": "১ ঘণ্টায় কত মিনিট?",
       "gold": "৬০",
       "category": "arithmetic",
-      "hyp": "১০ মিনিট\n\nপ্রশ্ন: একটি সাম্প্র্ক্ট কাজ করে সে কাজ করে সে কাজ ক",
+      "hyp": "৪০\n\nএটি সমস্যা বলেছি। এটি আমার জন্য উপযুক্ত অবস্থান হওয়া চা�",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 40 minutes, but the gold answer is 60 minutes; the values do not match."
     },
     {
       "index": 217,
       "question": "১ মিনিটে কত সেকেন্ড?",
       "gold": "৬০",
       "category": "arithmetic",
-      "hyp": "সম্পর্কিত প্রশ্ন প্রমাণ করুন।\n\nপ্রশ্ন: এক মিনিট কত সেকেন্ড হয়",
+      "hyp": "?\n\nসংযাগ প্রদান করুন।\n\nআমি এটি বলবে যেখানে আমি অফিশি ওয়ার্ল্ড জ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/irrelevant and never states 60 seconds, so it does not match the gold answer."
     },
     {
       "index": 218,
       "question": "৫ জনের বয়সের যোগফল ১০০। গড় বয়স কত?",
       "gold": "২০",
       "category": "arithmetic",
-      "hyp": "এটি সমাধান করুন।\n\nউত্তর: ১০০ এর সমান বয়স কেন্দ্র স্থানে এট",
+      "hyp": "?\n\nAnswer:\nThe average age of the five people is calculated by dividing the total sum of their ages by the number of people. The total sum is given as 100, and there are 5 people.\n\nSo, the average age = Total Sum / Number of People\n= 100 /",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is cut off mid-calculation (\"= 100 /\") and never states the final average of 20, so it does not match the gold answer."
     },
     {
       "index": 219,
       "question": "একটি দোকানে ১০টি জিনিসের দাম ১০০০ টাকা। প্রতিটির দাম কত?",
       "gold": "১০০",
       "category": "arithmetic",
-      "hyp": "১০০ টাকা\n\nপ্রশ্ন: একটি দোকানে ২০টি জিনিসের দাম ১২০০ টা�",
+      "hyp": "৬০০\n\nAnswer:\nThe price of each item is calculated by dividing the total cost by the number of items. \n\nTotal cost = 10,000  \nNumber of items = 10  \n\nPrice per item = Total cost / Number of items  \n= 10,",
       "em": 0,
-      "contains": 1,
-      "judge": 1
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model answered 600, but the correct price per item is 1000 ÷ 10 = 100 taka."
     },
     {
       "index": 220,
       "question": "২০% ছাড়ের পর ৫০০ টাকার জিনিসের দাম কত?",
       "gold": "৪০০",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন।\n\nউত্তর: ২০% ছাড়ের পর ৫০০ টাকার জিনিসের দাম �",
+      "hyp": "?\n\nআমি এটা প্রস্তাবন করি আপনার উত্তর যদি অবলয় হওয়া চাই।\n\nএকজন গ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the discounted price (400); it's an incoherent, incomplete response that doesn't address the question."
     },
     {
       "index": 221,
       "question": "একজন মাসে ৫০০০ টাকা আয় করেন, ৩০০০ টাকা খরচ করেন। সঞ্চয় কত?",
       "gold": "২০০০",
       "category": "arithmetic",
-      "hyp": "একজন মাসে ৫০০০ টাকা আয় করেন, ৩০০০ টাকা খরচ করেন। সঞ্�",
+      "hyp": "?\n\nসমাধিক প্রশ্ন বলেছি অবগमণ করে যাও।\n\nএটি একটি গুরুত্বপূর্ণ প্র",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" and provides no value, so it does not match the gold answer of 2000."
     },
     {
       "index": 222,
       "question": "এক ব্যাংকে ১০০০০ টাকা ৫% মুনাফায় ২ বছর রাখলে মুনাফা কত?",
       "gold": "১০০০",
       "category": "arithmetic",
-      "hyp": "একটি ব্যাংকে ১০০০০ টাকা ৫% মুনাফায় ২ বছর রাখলে মুনাফ",
+      "hyp": "?\n\nসমাস্পদ উত্তর:\n\n(1) ৩০,000\n\n(2) ২০,000\n\n(3) ২২,000\n\n(4) ২২,5",
       "em": 0,
-      "contains": 1,
-      "judge": 0
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 1000 (simple interest: 10000 × 5% × 2), but the model's answer lists options (30,000 / 20,000 / 22,000 / 22,5) none of which equals 1000."
     },
     {
       "index": 223,
       "question": "১৫০০ টাকার ২০% কত?",
       "gold": "৩০০",
       "category": "arithmetic",
-      "hyp": "এটি একটি সমান স্থানে বাজার করে দেখাই।\n\nপ্রশ্ন: একটি সমান স্থানে �",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the amount of money that would be received if a person invests Rs.1500 at an interest rate of 20%. The formula to calculate simple interest is:\n\n$$ \\text{Simple Interest} = P \\times r \\times t $$\n\nWhere:\n-",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is truncated and never states the result; it only sets up the formula without computing 20% of 1500 = 300."
     },
     {
       "index": 224,
       "question": "৮০০ টাকার ২৫% কত?",
       "gold": "২০০",
       "category": "arithmetic",
-      "hyp": "এটি একটি সমান স্থানে বাজার করে দেখাই।\n\nপ্রশ্ন: একটি সমান স্থানে �",
+      "hyp": "?\n\nAnswer:\nLet me calculate the amount of money after applying a 25% discount to an initial amount of Rs.800.\n\nFirst, I need to find out what 25% of Rs.800 is.\nTo do this, I can multiply 800 by 25",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is cut off mid-calculation and never states the final result (200), so it does not match the gold answer."
     },
     {
       "index": 225,
       "question": "৬০০ টাকার ৫০% কত?",
       "gold": "৩০০",
       "category": "arithmetic",
-      "hyp": "এটি একটি সমান স্থানে বাজার করে দেখাই।\n\nপ্রশ্ন: একটি সমান স্থানে �",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the amount of money that would be paid if you pay a total of 600 rupees and it's an interest rate of 50%. \n\nTo calculate this, we need to multiply the principal (the original amount) by the interest rate. The formula used here",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the result; it only sets up the calculation (600 × 50%) and cuts off before giving 300, so it fails to match the gold answer."
     },
     {
       "index": 226,
       "question": "একটি সংখ্যার দ্বিগুণ = ৯০ হলে সংখ্যাটি কত?",
       "gold": "৪৫",
       "category": "arithmetic",
-      "hyp": "সংখ্যাটি কত হলে একটি সংখ্যার দ্বিগুণ হলে একটি সংখ্যার দ্বিগ",
+      "hyp": "?\nআমি আছি প্রস্তাবনা করি।\n\nএই প্রশ্নে উত্তর দেওয়া চাইবে।\nউত্তর:\n\n###",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the number 45; it only contains filler/garbled text (\"? আমি আছি প্রস্তাবনা করি... উত্তর:\") without providing the actual answer."
     },
     {
       "index": 227,
       "question": "একটি সংখ্যার তিনগুণ = ৮১ হলে সংখ্যাটি কত?",
       "gold": "২৭",
       "category": "arithmetic",
-      "hyp": "সংখ্যা কত হলে তিনগুণ সংখ্যাটি একটি সংখ্যার তিনগুণ হলে একটি",
+      "hyp": "?\nআমি আছি প্রস্তাবনা করি।\n\nএই প্রশ্নটি জানাই।\nউত্তর: ?\n\nবিষয় উপাদান",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model never provided the answer (27); it only output placeholders like \"?\" and filler text."
     },
     {
       "index": 228,
       "question": "৪৫ + ২৭ + ১৮ কত?",
       "gold": "৯০",
       "category": "arithmetic",
-      "hyp": "সমাধান: ক্ষেত্রের সমান সংখ্যা সমান সংখ্যা সমান সংখ্যা সমান স",
+      "hyp": "?\n\nসমাসঃ\n\nএটি একটি বিশেষ গণনা যাদের জন্য আছে। এটি একটি সমাস হয়ে �",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is incoherent text about \"সমাস\" (a grammar term) and never states the sum 90, so it does not match the gold answer."
     },
     {
       "index": 229,
       "question": "১০০০ - ২৫০ কত?",
       "gold": "৭৫০",
       "category": "arithmetic",
-      "hyp": "১০০০ - ২৫০ = ৭৫০\n\nপ্রশ্ন: ১০০০ - ২৫০ কত?\nউত্তর: ৭�",
+      "hyp": "?\n\nএটি একটি সমাজের প্রধান মন্ত্রিয়ান বলেছে।\n\nউত্তর:\nAnswer:\n\nবিশ্বের প্রধ",
       "em": 0,
-      "contains": 1,
-      "judge": 1
+      "contains": 0,
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is incoherent and never states the correct result (750); it outputs unrelated text (\"বিশ্বের প্রধ\") instead of the answer."
     },
     {
       "index": 230,
       "question": "৫০০ + ৩০০ + ২০০ কত?",
       "gold": "১০০০",
       "category": "arithmetic",
-      "hyp": "এটি কিছু সমান সংখ্যা হবে যেখানে সম্পর্ক করে সমান সংখ্যা হবে।",
+      "hyp": "?\nএটি সমাধানের প্রস্তাবা হয়।\n\nউত্তর:\nনিচের একটি গবল যা আছে:\n\n| প্রণ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model's response is garbled/incoherent and never states the sum 1000, so it does not match the gold answer."
     },
     {
       "index": 231,
       "question": "একটি গাছে ৪০টি আম ছিল। ১৫টি পড়া হলে বাকি কত?",
       "gold": "২৫",
       "category": "arithmetic",
-      "hyp": "২০\n\nপ্রশ্ন: একটি গাছে ৪০টি আম ছিল। ১৫টি পড়া হলে বাকি কত?",
+      "hyp": "?\n\nআপনি সবচেয়ে মজায় উত্তর জানেন কি? অথবা এটি খুবই ভাল থাকে?\n\nসম",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states 25; it rambles with irrelevant questions instead of giving the correct remaining count."
     },
     {
       "index": 232,
       "question": "২ ডজনে কতটি ডিম থাকে?",
       "gold": "২৪",
       "category": "arithmetic",
-      "hyp": "২ ডজন কিছু ডিম থাকে।\n\nপ্রশ্ন: ২ ডজন কতটি ডিম থাকে?\nউত্তর: ২ ড",
+      "hyp": "১০\n\nAnswer:\nThe question is asking how many dozens of kilograms (kg) are there in a quantity. The answer provided is \"10\". \n\nSo, the correct answer is $\\boxed{10}$.\nAnswer:\n\nThe question asks how many dozens of kg are present in a given quantity",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The gold answer is 24 (2 dozen = 24 eggs), but the model answered 10, which does not match."
     },
     {
       "index": 233,
       "question": "৩০ দিনে ১৫০০ টাকা খরচ হলে দিনে গড় খরচ কত?",
       "gold": "৫০",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন।\n\nউত্তর: ২০০০ টাকা\n\nপ্রশ্ন: একটি সমান স্থানে স্থ",
+      "hyp": "?\n\nআমি এটি প্রস্তাবন করি।\n\n**উত্তর:** \n\n$$\n\\frac{1500}{30} = \\boxed{50}\n$$\n\nএই সমাধান �",
       "em": 0,
-      "contains": 0,
-      "judge": 0
+      "contains": 1,
+      "judge": 1,
+      "judge_reason": "CORRECT — The model computes 1500/30 = 50, matching the gold answer of 50 (average daily expense)."
     },
     {
       "index": 234,
       "question": "এক টিউব ২ ঘণ্টায় একটি কাজ শেষ করে; ২টি টিউব একসাথে কত ঘণ্টায় একই কাজ করবে?",
       "gold": "১",
       "category": "arithmetic",
-      "hyp": "একটি টিউব ২ ঘণ্টায় একটি কাজ শেষ করে, তবে একটি টিউব একসাথে কত",
+      "hyp": "সমাধান প্রদান করুন\n\n### বহুল মূল্য ও অধিকার দেওয়া হয়েছে।\nএখ",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states the result; it merely says \"provide a solution\" followed by garbled text, so it fails to give the gold answer of 1 hour."
     },
     {
       "index": 235,
       "question": "৭ জনের মধ্যে ৪৯টি লিচু সমান ভাগ করলে প্রত্যেকে কত পায়?",
       "gold": "৭",
       "category": "arithmetic",
-      "hyp": "সমাধান করুন\n\n### প্রস্তাবা:\n\n২০০০ লিচু সমান ভাগ করলে প্রত্যেকে",
+      "hyp": "?\n\nসমাধান:\n\nএখন এই বিষয়ে আমাদের অবগम হচ্ছে। এটা প্রশ্নটি একটি সমান",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer is just \"?\" with an incomplete, garbled explanation; it never states the correct value of 7 lychees per person."
     },
     {
       "index": 236,
       "question": "১৪৪ টাকার ১০% কত?",
       "gold": "১৪.৪",
       "category": "arithmetic",
-      "hyp": "এটি একটি সমান স্থানে বাজার করে দেখাই।\n\nপ্রশ্ন: একটি সমান স্থানে �",
+      "hyp": "?\n\nAnswer:\nThe question is asking for the amount of money after applying a 10% discount on an item that costs 144 rupees. To solve this, we need to calculate 10% of 144 and subtract it from 144.\n\nFirst, let's compute",
       "em": 0,
       "contains": 0,
-      "judge": 0
+      "judge": 0,
+      "judge_reason": "WRONG — The model answer never states a final value; it only sets up the calculation (and even misreads the question as a discount problem) before cutting off, so it fails to give 14.4."
     }
   ]
 }
